@@ -28,7 +28,7 @@ import { MARKDOWN_IMPORT_OPTIONS } from '../import-options.js';
 import { TABLE_ROW_REGEX } from '../markdown/block-structure.js';
 import { mapCodeSpans } from '../markdown/code-spans.js';
 import { UNESCAPED_LOOKBEHIND } from '../markdown/syntax.js';
-import { getSyntaxEscape } from './mdx-escape.js';
+import { getSyntaxEscape } from './syntax-escape.js';
 import { encodeMdx, unmaskMdxInTableCell } from '../markdown/custom-syntax/mask.js';
 import { getTransformerSyntax, MDX_TABLE_CELL } from './syntax-node.js';
 import { WHITESPACE_INLINE_CODE } from './inline-code.js';

@@ -4,7 +4,7 @@
  */
 
 import { mdxSyntax as mdxTokenSyntax } from '../../syntaxes/mdx/syntax.js';
-import { escapeMdxText, needsMdxEscape } from './mdx-escape.js';
+import { escapeMdxText, needsMdxEscape } from '../../syntaxes/mdx/escape.js';
 
 /**
  * @import { TextEditorSyntax, TextEditorSyntaxEscape } from '#lib/typedefs.js';
