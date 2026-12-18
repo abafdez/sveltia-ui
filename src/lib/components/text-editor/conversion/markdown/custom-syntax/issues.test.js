@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { liquidSyntax } from '#lib/test-utils/liquid-syntax.js';
-import { findMdxIssue, findSyntaxIssue } from './issues.js';
+import { findMdxIssue } from '../../../syntaxes/mdx/deprecated.js';
+import { findSyntaxIssue } from './issues.js';
 
 describe('findMdxIssue()', () => {
   it.each([

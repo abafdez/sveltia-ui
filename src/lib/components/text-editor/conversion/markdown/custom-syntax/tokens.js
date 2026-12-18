@@ -360,11 +360,3 @@ export const findSyntaxTokens = (markdown, syntax = mdxSyntax) => {
 
   return { tokens };
 };
-
-/**
- * Find the MDX syntax in the given Markdown; see {@link findSyntaxTokens}.
- * @param {string} markdown Markdown.
- * @returns {TextEditorSyntaxTokens} Tokens.
- * @deprecated Use `findSyntaxTokens()`.
- */
-export const findMdxTokens = (markdown) => findSyntaxTokens(markdown, mdxSyntax);

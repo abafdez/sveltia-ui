@@ -13,7 +13,7 @@ import { $isListItemNode as isListItemNode, $isListNode as isListNode } from '@l
 
 import { getLineIndents } from '../markdown/line-indents.js';
 import {
-  fitMdxSource,
+  fitSyntaxSource,
   isCodeBlockSource,
   removeCodeIndent,
 } from '../markdown/custom-syntax/source.js';
@@ -22,7 +22,7 @@ import { LIST_MARKER, MARKER_END } from '../markdown/syntax.js';
 import { BLOCK_SYNTAX_ESCAPE, createSyntaxEscape, escapeBlockSyntax } from './block-escape.js';
 import { getComponentFormat } from './component-format.js';
 import { getNodesBeforeOnLine } from './line-nodes.js';
-import { getTransformerSyntax, $isMdxNode as isMdxNode } from './syntax-node.js';
+import { getTransformerSyntax, $isSyntaxNode as isSyntaxNode } from './syntax-node.js';
 import { getImportedRawSyntax, getRawSyntax } from './raw-syntax.js';
 
 /**
@@ -44,7 +44,7 @@ const isAfterBlock = (lineBreak) => {
    * @param {LexicalNode} node Node.
    * @returns {boolean} Result.
    */
-  const isSyntax = (node) => !isTextNode(node) || isMdxNode(node);
+  const isSyntax = (node) => !isTextNode(node) || isSyntaxNode(node);
   const line = getNodesBeforeOnLine(lineBreak);
   const [last] = line;
   const first = line.at(-1);
@@ -90,12 +90,12 @@ export const isAtStatementStart = (node) => {
 const CONTAINER_MARKER_REGEX = new RegExp(`^\\s*(?:>|${LIST_MARKER}${MARKER_END})`);
 
 /**
- * Get what’s on the same line as a piece of MDX syntax, on either side of it, including what’s
+ * Get what’s on the same line as a piece of syntax, on either side of it, including what’s
  * around the link the syntax is in, if any.
  * @param {LexicalNode} node Node of the syntax, or an inline editor component.
  * @param {'getPreviousSibling' | 'getNextSibling'} method Method to get the next node on that side.
  * @returns {{ text: string, syntax: string, lastNode: LexicalNode | null }} Text, the first
- * character of each piece of other MDX syntax, and the node at the start or the end of the line, if
+ * character of each piece of other syntax, and the node at the start or the end of the line, if
  * any.
  */
 const getLineContent = (node, method) => {
@@ -131,7 +131,7 @@ const getLineContent = (node, method) => {
     const isNext = method === 'getNextSibling';
 
     // The markers of a format are text as well
-    if (isMdxNode(sibling) && !sibling.getFormat()) {
+    if (isSyntaxNode(sibling) && !sibling.getFormat()) {
       syntax = isNext ? syntax + content[0] : content[0] + syntax;
     } else {
       text = isNext ? text + content : content + text;
@@ -144,8 +144,8 @@ const getLineContent = (node, method) => {
 };
 
 /**
- * Fit the source of an inline node over several lines, which is either MDX syntax or an editor
- * component, in the block the node is in; see `fitMdxSource()`.
+ * Fit the source of an inline node over several lines, which is either syntax or an editor
+ * component, in the block the node is in; see `fitSyntaxSource()`.
  * @param {LexicalNode} node Node.
  * @param {string} source Source.
  * @returns {string} Source.
@@ -182,7 +182,7 @@ export const fitInlineSource = (node, source) => {
   // A blockquote or a list the editor has as text also has its markers within the source, so the
   // lines have to stay as they are. A marker typed by the user is escaped instead
   const isInTextContainer =
-    !isMdxNode(before.lastNode) &&
+    !isSyntaxNode(before.lastNode) &&
     CONTAINER_MARKER_REGEX.test(before.text) &&
     ((isTextNode(before.lastNode) && getRawSyntax(before.lastNode) !== undefined) ||
       escapeBlockSyntax(lineText) === lineText);
@@ -196,7 +196,7 @@ export const fitInlineSource = (node, source) => {
   // A code block that used to be in a list item
   const isMovedCode = !before.lastNode && !isListItemNode(block) && isCodeBlockSource(source);
 
-  return fitMdxSource(isMovedCode ? removeCodeIndent(source) : source, {
+  return fitSyntaxSource(isMovedCode ? removeCodeIndent(source) : source, {
     isInHeading: block?.getType() === 'heading',
     listColumn,
     lineIndent:
@@ -219,7 +219,7 @@ export const fitInlineSource = (node, source) => {
  * the raw syntax; see `getRawSyntax()`.
  */
 const createFitRawSyntax = (escapeText) => (node, rawSyntax) => {
-  if (isMdxNode(node)) {
+  if (isSyntaxNode(node)) {
     return fitInlineSource(node, rawSyntax);
   }
 

@@ -18,7 +18,7 @@ import { $toggleLink as toggleLink } from '@lexical/link';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createEditor, disposeEditors } from '#lib/test-utils/html-editor.js';
-import { createComponent } from '#lib/test-utils/mdx-component.js';
+import { createComponent } from '#lib/test-utils/editor-component.js';
 import {
   createDocuments,
   createRandom,
@@ -28,7 +28,7 @@ import {
   pick,
 } from '#lib/test-utils/mdx.js';
 import { convertMarkdownToLexical } from './import.js';
-import { findMdxIssue } from './markdown/custom-syntax/issues.js';
+import { findMdxIssue } from '../syntaxes/mdx/deprecated.js';
 import { findSyntaxTokens } from './markdown/custom-syntax/tokens.js';
 import { exportMarkdown } from './update.js';
 

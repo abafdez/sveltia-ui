@@ -28,7 +28,7 @@ import {
   removeImportPlaceholders,
 } from './markdown/index.js';
 import { findCodeBlocks, parseOpeningFence } from './markdown/code-blocks.js';
-import { maskMdx } from './markdown/custom-syntax/mask.js';
+import { maskSyntax } from './markdown/custom-syntax/mask.js';
 import { getSourceLines, withSourceLines } from './markdown/custom-syntax/source-lines.js';
 import { neutralizePlaceholders } from './placeholder-chars.js';
 import { loadCodeHighlighter } from '../shiki/preload.js';
@@ -48,7 +48,7 @@ import { exportMarkdown } from './update.js';
  * @typedef {object} PreparedMarkdown
  * @property {string} markdown Normalized Markdown.
  * @property {string[]} languages Programming languages used in the code blocks.
- * @property {SourceLine[]} sourceLines Source of each line of {@link markdown} in MDX, for the
+ * @property {SourceLine[]} sourceLines Source of each line of {@link markdown} with syntax, for the
  * editor components; see `withSourceLines()`. Empty for other Markdown.
  */
 
@@ -113,7 +113,7 @@ const getCodeBlockLanguages = (markdown) => {
  * @param {string} value Markdown.
  * @param {Transformer[]} enabledTransformers List of enabled Markdown transformers.
  * @returns {PreparedMarkdown} Normalized Markdown and the languages.
- * @throws {Error} The Markdown has MDX syntax that can’t be read.
+ * @throws {Error} The Markdown has syntax that can’t be read.
  */
 export const prepareMarkdown = (value, enabledTransformers) => {
   // A transformer is found by its regular expression, because the transformers can come wrapped
@@ -129,8 +129,8 @@ export const prepareMarkdown = (value, enabledTransformers) => {
 
   const syntax = getTransformerSyntax(enabledTransformers);
   const safeValue = hideTagsInLinks(neutralizePlaceholders(value));
-  // The MDX syntax is hidden from all the other steps
-  const source = syntax ? maskMdx(safeValue, syntax) : safeValue;
+  // The syntax is hidden from all the other steps
+  const source = syntax ? maskSyntax(safeValue, syntax) : safeValue;
   const markdown = convertBlockSyntax(source, { hasCodeBlocks, hasHeadings });
 
   return {

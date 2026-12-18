@@ -1,8 +1,8 @@
 /**
- * Finding the problems with the tags and other MDX syntax that make a site build fail.
+ * Finding the problems with the tags and other syntax that make a site build fail.
  */
 
-import { MDX_SYNTAX_PLACEHOLDER } from '../../placeholder-chars.js';
+import { SYNTAX_FILL_PLACEHOLDER } from '../../placeholder-chars.js';
 import { getLineIndents } from '../line-indents.js';
 import { LIST_MARKER, MARKER_END, PARAGRAPH_INTERRUPTER } from '../syntax.js';
 import { mdxSyntax } from '../../../syntaxes/mdx/syntax.js';
@@ -33,7 +33,7 @@ const getContainerMarkers = (line) =>
 
 /**
  * Find the line that starts the innermost blockquote and the outermost list item each line is in.
- * @param {string[]} lines Lines of MDX.
+ * @param {string[]} lines Lines of Markdown with the syntax.
  * @returns {string[]} String for each line that’s the same for two lines in the same ones.
  */
 const getContainers = (lines) => {
@@ -77,8 +77,8 @@ const getContainers = (lines) => {
  * the other one isn’t in, or they’re not in the same list item or blockquote. This is easily caused
  * by pressing the Enter key within a pair of tags on the same line, or turning the line of a tag
  * into a list.
- * @param {string} value MDX.
- * @param {TextEditorSyntaxToken[]} tokens MDX syntax in the value.
+ * @param {string} value Markdown with the syntax.
+ * @param {TextEditorSyntaxToken[]} tokens Syntax in the value.
  * @returns {(openTag: TextEditorSyntaxToken, closeTag: TextEditorSyntaxToken) => boolean} Function.
  */
 const createSplitTagFinder = (value, tokens) => {
@@ -100,7 +100,7 @@ const createSplitTagFinder = (value, tokens) => {
   // indexes stay the same
   tokens.forEach(({ start, end }) => {
     maskedValue +=
-      value.slice(maskedValue.length, start) + MDX_SYNTAX_PLACEHOLDER.repeat(end - start);
+      value.slice(maskedValue.length, start) + SYNTAX_FILL_PLACEHOLDER.repeat(end - start);
   });
 
   // End the last line as well
@@ -116,7 +116,7 @@ const createSplitTagFinder = (value, tokens) => {
 
   /**
    * Check if the given tag shares its line with text, so it’s part of a paragraph. A tag on a line
-   * with nothing but other MDX syntax is a block on its own.
+   * with nothing but other syntax is a block on its own.
    * @param {TextEditorSyntaxToken} tag Tag.
    * @returns {boolean} Result.
    */
@@ -130,7 +130,7 @@ const createSplitTagFinder = (value, tokens) => {
         lineStart,
         !!line
           .slice(getContainerMarkers(line).length)
-          .replaceAll(MDX_SYNTAX_PLACEHOLDER, '')
+          .replaceAll(SYNTAX_FILL_PLACEHOLDER, '')
           .trim(),
       );
     }
@@ -164,7 +164,7 @@ const createSplitTagFinder = (value, tokens) => {
 };
 
 /**
- * Format a tag the way MDX does, like `<Callout>`.
+ * Format a tag the default way, like `<Callout>`.
  * @type {NonNullable<TextEditorSyntax['formatTag']>}
  */
 const formatTag = (name, kind) => (kind === 'close' ? `</${name}>` : `<${name}>`);
@@ -241,11 +241,3 @@ export const findSyntaxIssue = (value, syntax = mdxSyntax) => {
     ? createIssue('split_tag', splitTag.start, format(splitTag.name ?? '', 'open'))
     : undefined;
 };
-
-/**
- * Find the first problem with the MDX syntax in the given value; see {@link findSyntaxIssue}.
- * @param {string} value MDX.
- * @returns {TextEditorSyntaxIssue | undefined} Problem, if any.
- * @deprecated Use `findSyntaxIssue()`.
- */
-export const findMdxIssue = (value) => findSyntaxIssue(value, mdxSyntax);

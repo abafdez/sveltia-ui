@@ -16,7 +16,7 @@ import { isAtStatementStart } from '../../conversion/transformers/syntax-escape.
  * Escape the characters in text that start other syntax in MDX: a brace, which would be an
  * expression, and a `<`, which is only text before whitespace, while anything else, like `<3` or
  * `<=`, is an error. So is one at the end of the document or a table cell, even after whitespace.
- * Real MDX syntax is raw syntax, which isn’t escaped; see `MdxNode`. A `<` can be escaped with a
+ * Real MDX syntax is raw syntax, which isn’t escaped; see `SyntaxNode`. A `<` can be escaped with a
  * character reference; see `escapeLessThan()`.
  * @param {TextNode} node Text node.
  * @param {string} markdown Markdown exported from the node with its format, in which every

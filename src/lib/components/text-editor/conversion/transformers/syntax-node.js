@@ -1,11 +1,11 @@
 /**
- * MDX syntax in the rich text editor: each piece is a text node that can be moved, formatted or
- * removed as a whole, but not edited, and is exported as it was.
+ * Syntax in the rich text editor, like MDX: each piece is a text node that can be moved, formatted
+ * or removed as a whole, but not edited, and is exported as it was.
  */
 
 import { $getEditor as getEditor, $setState as setState, TextNode } from 'lexical';
 
-import { decodeMdx, encodeMdx, MASKED_MDX_REGEX } from '../markdown/custom-syntax/mask.js';
+import { decodeSyntax, encodeSyntax, MASKED_SYNTAX_REGEX } from '../markdown/custom-syntax/mask.js';
 import { isCodeBlockSource } from '../markdown/custom-syntax/source.js';
 import { mdxSyntax } from '../../syntaxes/mdx/syntax.js';
 import { findSyntaxTokens } from '../markdown/custom-syntax/tokens.js';
@@ -26,14 +26,14 @@ import { rawSyntaxState } from './raw-syntax.js';
 export const editorSyntaxes = new WeakMap();
 
 /**
- * Cache for {@link MdxNode.getTagKind}, as the kind is checked again for each change in the text
+ * Cache for {@link SyntaxNode.getTagKind}, as the kind is checked again for each change in the text
  * around the tag. A changed node is a new object.
  * @type {WeakMap<LexicalNode, 'open' | 'close' | undefined>}
  */
 const tagKindCache = new WeakMap();
 /**
  * Get the syntax of the editor that’s being read or updated. Call this within a read or an update
- * of the editor. Any other editor, or none, has MDX, which is what `$createMdxNode()` has always
+ * of the editor. Any other editor, or none, has MDX, which is what `$createSyntaxNode()` has always
  * used.
  * @returns {TextEditorSyntax} Syntax.
  */
@@ -44,7 +44,7 @@ const $getEditorSyntax = () => editorSyntaxes.get(getEditor()) ?? mdxSyntax;
 let isShortcutRunning = false;
 
 /**
- * Run a Markdown shortcut without letting it look into MDX syntax; see {@link MdxNode.hasFormat}.
+ * Run a Markdown shortcut without letting it look into syntax; see {@link SyntaxNode.hasFormat}.
  * @param {() => void} shortcut Function that runs the shortcut.
  */
 export const runShortcut = (shortcut) => {
@@ -58,34 +58,34 @@ export const runShortcut = (shortcut) => {
 };
 
 /**
- * Text node holding the source of a piece of MDX syntax. It’s raw syntax, so the source is exported
+ * Text node holding the source of a piece of syntax. It’s raw syntax, so the source is exported
  * as is; see `BLOCK_SYNTAX_ESCAPE`.
  */
-export class MdxNode extends TextNode {
+export class SyntaxNode extends TextNode {
   /**
    * Get the node type.
    * @returns {string} Type.
    */
   static getType() {
-    return 'sui-mdx';
+    return 'sui-syntax';
   }
 
   /**
    * Clone the given node.
-   * @param {MdxNode} node Node.
-   * @returns {MdxNode} New node.
+   * @param {SyntaxNode} node Node.
+   * @returns {SyntaxNode} New node.
    */
   static clone(node) {
-    return new MdxNode(node.__text, node.__key);
+    return new SyntaxNode(node.__text, node.__key);
   }
 
   /**
    * Import JSON, for example when the node is pasted.
    * @param {any} serializedNode Input.
-   * @returns {MdxNode} New node.
+   * @returns {SyntaxNode} New node.
    */
   static importJSON(serializedNode) {
-    return new MdxNode('').updateFromJSON(serializedNode);
+    return new SyntaxNode('').updateFromJSON(serializedNode);
   }
 
   /**
@@ -97,7 +97,7 @@ export class MdxNode extends TextNode {
   createDOM(config, editor) {
     const element = super.createDOM(config, editor);
 
-    element.classList.add('mdx');
+    element.classList.add('syntax-node');
     element.translate = false;
     element.spellcheck = false;
     // Code is always left-to-right
@@ -162,7 +162,7 @@ export class MdxNode extends TextNode {
       const text = node.getTextContent();
       const { kind, end } = findSyntaxTokens(text, $getEditorSyntax()).tokens[0] ?? {};
 
-      // A whole element can be a piece of syntax as well; see `maskMdx()`
+      // A whole element can be a piece of syntax as well; see `maskSyntax()`
       tagKindCache.set(node, kind !== 'self-closing' && end === text.length ? kind : undefined);
     }
 
@@ -177,32 +177,20 @@ export class MdxNode extends TextNode {
  * node is inline, so it goes in a paragraph or another block. Statements need a paragraph of
  * their own at the top level.
  * @param {string} source Source of the syntax, which isn’t checked; see `findSyntaxIssue()`.
- * @returns {MdxNode} Node.
+ * @returns {SyntaxNode} Node.
  * @example
  * $getRoot().append($createParagraphNode().append($createSyntaxNode("import A from './a.js'")));
  */
 export const $createSyntaxNode = (source) =>
-  setState(new MdxNode(source).setMode('token'), rawSyntaxState, source);
+  setState(new SyntaxNode(source).setMode('token'), rawSyntaxState, source);
 
 /**
  * Check if the given node is a piece of syntax in a rich text editor with the `mdx` format or a
  * `syntax`. Its text content is the source of the syntax.
  * @param {LexicalNode | null | undefined} node Node.
- * @returns {node is MdxNode} Result.
+ * @returns {node is SyntaxNode} Result.
  */
-export const $isSyntaxNode = (node) => node instanceof MdxNode;
-
-/**
- * Create a node for a piece of MDX syntax; see {@link $createSyntaxNode}.
- * @deprecated Use `$createSyntaxNode()`.
- */
-export const $createMdxNode = $createSyntaxNode;
-
-/**
- * Check if the given node is a piece of MDX syntax; see {@link $isSyntaxNode}.
- * @deprecated Use `$isSyntaxNode()`.
- */
-export const $isMdxNode = $isSyntaxNode;
+export const $isSyntaxNode = (node) => node instanceof SyntaxNode;
 
 /**
  * Text match transformer that carries the syntax of the editor.
@@ -211,20 +199,20 @@ export const $isMdxNode = $isSyntaxNode;
 
 /**
  * Create the import-only transformer that creates a node for each piece of syntax replaced with
- * `maskMdx()`. It also tells the other transformers that the editor has the syntax; see
+ * `maskSyntax()`. It also tells the other transformers that the editor has the syntax; see
  * {@link getTransformerSyntax}.
  * @param {TextEditorSyntax} syntax Syntax.
  * @returns {SyntaxTransformer} Transformer.
  */
 export const createSyntaxTransformer = (syntax) => ({
   syntax,
-  dependencies: [MdxNode],
+  dependencies: [SyntaxNode],
   /**
-   * Leave the export to `MDX_SYNTAX_ESCAPE`.
+   * Leave the export to `getSyntaxEscape()`.
    * @returns {null} Nothing.
    */
   export: () => null,
-  importRegExp: MASKED_MDX_REGEX,
+  importRegExp: MASKED_SYNTAX_REGEX,
   // Never used as a shortcut
   regExp: /(?!)/,
   /**
@@ -235,21 +223,21 @@ export const createSyntaxTransformer = (syntax) => ({
   replace: (node, [, letters]) => {
     // Lexical splits the imported text at each tab, so the tabs are only restored once it’s done;
     // see `removeImportPlaceholders()`
-    const source = decodeMdx(letters).replaceAll('\t', CODE_TAB_PLACEHOLDER);
+    const source = decodeSyntax(letters).replaceAll('\t', CODE_TAB_PLACEHOLDER);
 
-    node.replace($createMdxNode(source).setFormat(node.getFormat()));
+    node.replace($createSyntaxNode(source).setFormat(node.getFormat()));
   },
   type: 'text-match',
 });
 
 /**
- * Export-only transformer that keeps the MDX syntax in a table cell encoded, as the text of a cell
+ * Export-only transformer that keeps the syntax in a table cell encoded, as the text of a cell
  * goes through some processing, like escaping pipes. The syntax is then restored with
- * `unmaskMdxInTableCell()`.
+ * `unmaskSyntaxInTableCell()`.
  * @type {TextMatchTransformer}
  */
-export const MDX_TABLE_CELL = {
-  dependencies: [MdxNode],
+export const SYNTAX_TABLE_CELL = {
+  dependencies: [SyntaxNode],
   /**
    * Export a node.
    * @param {LexicalNode} node Node.
@@ -260,7 +248,7 @@ export const MDX_TABLE_CELL = {
    * @returns {string | null} Encoded source with its format, or `null` for any other node.
    */
   export: (node, _exportChildren, exportFormat) =>
-    $isMdxNode(node) ? exportFormat(node, encodeMdx(node.getTextContent())) : null,
+    $isSyntaxNode(node) ? exportFormat(node, encodeSyntax(node.getTextContent())) : null,
   // Never used to import Markdown or as a shortcut
   regExp: /(?!)/,
   type: 'text-match',
