@@ -46,9 +46,12 @@ const readString = (source) => {
 
 /**
  * Parse a JavaScript literal: a string, a number, a boolean, `null`, or an array or object of
- * these.
- * @param {string} source Source, e.g. `['a', 'b']`.
- * @returns {{ value: any } | undefined} Value, or `undefined` if the source is anything else.
+ * these. It reads the literals that are the attribute values of a JSX tag, like `{5}` or
+ * `{['a', 'b']}`, which another syntax with attributes like these can use to read the
+ * values of its own tags. Nothing is run: anything else, like a variable or a call, isn’t read.
+ * @param {string} source Source of the literal without the braces around it, e.g. `['a', 'b']`.
+ * @returns {{ value: any } | undefined} Value in an object, so that `null` can be told from a
+ * source that isn’t read, which is `undefined`.
  */
 export const parseLiteral = (source) => {
   let index = 0;

@@ -90,6 +90,7 @@ export { getLineIndents } from './components/text-editor/conversion/markdown/lin
 export { findSyntaxIssue } from './components/text-editor/conversion/markdown/custom-syntax/issues.js';
 export { findSyntaxTokens } from './components/text-editor/conversion/markdown/custom-syntax/tokens.js';
 export { mdxSyntax } from './components/text-editor/syntaxes/mdx/index.js';
+export { parseLiteral } from './components/text-editor/syntaxes/mdx/literals.js';
 export {
   $createSyntaxNode,
   $isSyntaxNode,

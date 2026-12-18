@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
+import * as publicApi from '#lib/index.js';
+
 import { parseLiteral, stringifyLiteral } from './literals.js';
 
 describe('parseLiteral()', () => {
+  it('is part of the public API', () => {
+    expect(publicApi.parseLiteral).toBe(parseLiteral);
+  });
+
   it.each([
     ['5', 5],
     [' -1.5e3 ', -1500],
