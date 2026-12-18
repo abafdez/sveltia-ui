@@ -30,7 +30,7 @@ import { mapCodeSpans } from '../markdown/code-spans.js';
 import { UNESCAPED_LOOKBEHIND } from '../markdown/syntax.js';
 import { getSyntaxEscape } from './mdx-escape.js';
 import { encodeMdx, unmaskMdxInTableCell } from '../markdown/custom-syntax/mask.js';
-import { getTransformerSyntax, MDX_TABLE_CELL } from './mdx.js';
+import { getTransformerSyntax, MDX_TABLE_CELL } from './syntax-node.js';
 import { WHITESPACE_INLINE_CODE } from './inline-code.js';
 import { LINK } from './link.js';
 import { RAW_HTML, RAW_SYNTAX } from './raw-syntax.js';

@@ -16,10 +16,14 @@ import { registerCodeHighlighting, shikiTokenizer } from './shiki/highlighter.js
 import { getCodeTheme, observeCodeTheme } from './shiki/theme.js';
 import { CODE } from './conversion/transformers/code.js';
 import { HR } from './conversion/transformers/hr.js';
-import { createSyntaxTransformer, editorSyntaxes, MdxNode } from './conversion/transformers/mdx.js';
+import {
+  createSyntaxTransformer,
+  editorSyntaxes,
+  MdxNode,
+} from './conversion/transformers/syntax-node.js';
 import { keepComponentFormat } from './conversion/transformers/component-format.js';
 import { getFormatExportNode } from './conversion/transformers/inline-code.js';
-import { matchMdxSource } from './conversion/transformers/mdx-components.js';
+import { matchMdxSource } from './conversion/transformers/syntax-components.js';
 import { RAW_CODE_SPAN, RAW_HTML, RAW_SYNTAX } from './conversion/transformers/raw-syntax.js';
 import { $ensureParagraphAfterTable, $normalizeTableHeaders } from './editing/table.js';
 import { createTableTransformer } from './conversion/transformers/table.js';
@@ -32,7 +36,7 @@ import {
   registerTabIndentation,
 } from './editing/commands.js';
 import { registerGuards } from './editing/guards.js';
-import { registerMdxEditing, registerMdxShortcuts } from './editing/mdx.js';
+import { registerMdxEditing, registerMdxShortcuts } from './editing/syntax.js';
 import { mergeUnregisters } from './utils.js';
 import { registerLinkCommands } from './editing/link.js';
 import { registerValueExport } from './conversion/update.js';

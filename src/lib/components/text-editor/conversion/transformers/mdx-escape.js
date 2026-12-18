@@ -26,7 +26,7 @@ import {
 } from './block-escape.js';
 import { getComponentFormat } from './component-format.js';
 import { getNodesBeforeOnLine } from './line-nodes.js';
-import { getTransformerSyntax, $isMdxNode as isMdxNode } from './mdx.js';
+import { getTransformerSyntax, $isMdxNode as isMdxNode } from './syntax-node.js';
 import { getImportedRawSyntax, getRawSyntax } from './raw-syntax.js';
 
 /**

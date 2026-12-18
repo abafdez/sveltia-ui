@@ -101,7 +101,7 @@ export {
   $createSyntaxNode,
   $isMdxNode,
   $isSyntaxNode,
-} from './components/text-editor/conversion/transformers/mdx.js';
+} from './components/text-editor/conversion/transformers/syntax-node.js';
 export { loadCodeHighlighter } from './components/text-editor/shiki/preload.js';
 export { setCodeHighlighterCacheEnabled } from './components/text-editor/shiki/cache.js';
 export {

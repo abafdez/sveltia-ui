@@ -31,7 +31,7 @@ import {
   $createMdxNode as createMdxNode,
   $isMdxNode as isMdxNode,
   MdxNode,
-} from './transformers/mdx.js';
+} from './transformers/syntax-node.js';
 
 /**
  * @import { TextEditorConfig } from '#lib/typedefs.js';

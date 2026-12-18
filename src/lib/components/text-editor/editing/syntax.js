@@ -24,7 +24,11 @@ import {
   isCodeBlockSource,
   isSingleLineSource,
 } from '../conversion/markdown/custom-syntax/source.js';
-import { $isMdxNode as isMdxNode, MdxNode, runShortcut } from '../conversion/transformers/mdx.js';
+import {
+  $isMdxNode as isMdxNode,
+  MdxNode,
+  runShortcut,
+} from '../conversion/transformers/syntax-node.js';
 import { mergeUnregisters } from '../utils.js';
 
 /**

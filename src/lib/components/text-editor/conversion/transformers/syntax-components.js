@@ -12,7 +12,7 @@ import {
 } from '../markdown/custom-syntax/source-lines.js';
 import { isSingleLineSource } from '../markdown/custom-syntax/source.js';
 import { CODE_TAB_PLACEHOLDER, INFO_BACKTICK } from '../placeholder-chars.js';
-import { $createMdxNode as createMdxNode } from './mdx.js';
+import { $createMdxNode as createMdxNode } from './syntax-node.js';
 import { fitInlineSource } from './mdx-escape.js';
 
 /**

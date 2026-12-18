@@ -33,7 +33,7 @@ import { getSourceLines, withSourceLines } from './markdown/custom-syntax/source
 import { neutralizePlaceholders } from './placeholder-chars.js';
 import { loadCodeHighlighter } from '../shiki/preload.js';
 import { CODE } from './transformers/code.js';
-import { getTransformerSyntax } from './transformers/mdx.js';
+import { getTransformerSyntax } from './transformers/syntax-node.js';
 import { getImportedRawSyntax } from './transformers/raw-syntax.js';
 import { exportMarkdown } from './update.js';
 
