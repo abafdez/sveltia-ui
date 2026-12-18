@@ -1,12 +1,16 @@
-import { $isLinkNode as isLinkNode } from '@lexical/link';
+import { $isAutoLinkNode as isAutoLinkNode, $isLinkNode as isLinkNode } from '@lexical/link';
 import { LINK as LEXICAL_LINK } from '@lexical/markdown';
 import { $isLineBreakNode as isLineBreakNode, $isTextNode as isTextNode } from 'lexical';
 
+import { unmaskSyntax } from '../markdown/custom-syntax/mask.js';
+import { findDestinationTokens } from '../markdown/custom-syntax/tokens.js';
 import { WHITESPACE_OR_PUNCTUATION_REGEX } from '../markdown/syntax.js';
 import { neutralizePlaceholderReferences } from '../placeholder-chars.js';
+import { $getEditorSyntax as getEditorSyntax } from './syntax-node.js';
 
 /**
  * @import { TextMatchTransformer } from '@lexical/markdown';
+ * @import { LinkNode } from '@lexical/link';
  * @import { ElementNode, LexicalNode, TextFormatType, TextNode } from 'lexical';
  */
 
@@ -131,6 +135,44 @@ const stripDelimiters = (markdown, formats) => {
 };
 
 /**
+ * Export the link with the given URL, which has syntax, as it is: the URL is the destination as
+ * written, which Lexical would escape, and wrap in angle brackets if it has whitespace.
+ * @param {LinkNode} node Link node.
+ * @param {(node: ElementNode) => string} exportChildren Function to export the children of an
+ * element.
+ * @returns {string | undefined} Markdown, or `undefined` if the URL has no syntax.
+ */
+const exportLinkWithSyntax = (node, exportChildren) => {
+  const syntax = getEditorSyntax();
+  const url = node.getURL();
+
+  if (!syntax || isAutoLinkNode(node) || !findDestinationTokens(url, syntax).length) {
+    return undefined;
+  }
+
+  const title = node.getTitle();
+
+  return `[${exportChildren(node)}](${url}${title ? ` "${title.replace(/[\\"]/g, '\\$&')}"` : ''})`;
+};
+
+/**
+ * Restore the syntax in the destination of a link, which a syntax that reads it hides like any
+ * other. It’s given to Lexical in a form that it reads back as it is, though it decodes the escapes
+ * and the references to characters in it, which are part of the syntax.
+ * @param {string[]} destination Parts of the destination from the match: the URL in angle
+ * brackets, the URL without them, and the titles.
+ * @returns {string[]} Parts with the URL as it was written, which is never in angle brackets.
+ */
+const restoreDestination = ([pointyUrl, rawUrl, ...titles]) => {
+  const url = pointyUrl === undefined ? rawUrl : `<${pointyUrl}>`;
+  const source = url && unmaskSyntax(url);
+
+  return source === url
+    ? [pointyUrl, rawUrl, ...titles]
+    : [/** @type {any} */ (undefined), source.replace(/[\\&]/g, '\\$&'), ...titles];
+};
+
+/**
  * Link transformer that exports the formats of the whole link text outside the link, where they’re
  * imported from; see `getOuterFormats()`. The rest is Lexical’s.
  * @type {TextMatchTransformer}
@@ -151,25 +193,31 @@ export const LINK = {
     /** @type {string | undefined} */
     let delimiters;
 
-    const markdown = LEXICAL_LINK.export?.(
-      node,
-      (linkNode) => {
-        const text = exportChildren(linkNode);
-        const stripped = formats.length ? stripDelimiters(text, formats) : undefined;
+    /**
+     * Export the children of the link without the delimiters of the formats exported outside it.
+     * @param {ElementNode} linkNode Link node.
+     * @returns {string} Markdown.
+     */
+    const exportLinkChildren = (linkNode) => {
+      const text = exportChildren(linkNode);
+      const stripped = formats.length ? stripDelimiters(text, formats) : undefined;
 
-        delimiters = stripped?.delimiters;
+      delimiters = stripped?.delimiters;
 
-        return stripped?.text ?? text;
-      },
-      exportFormat,
-    );
+      return stripped?.text ?? text;
+    };
+
+    const markdown =
+      (isLinkNode(node) ? exportLinkWithSyntax(node, exportLinkChildren) : undefined) ??
+      LEXICAL_LINK.export?.(node, exportLinkChildren, exportFormat);
 
     return markdown && delimiters
       ? `${delimiters}${markdown}${[...delimiters].reverse().join('')}`
       : (markdown ?? null);
   },
   /**
-   * Import a link.
+   * Import a link. The syntax in the destination, which a syntax that reads it hides like any
+   * other, is restored: it’s the URL as written, like `{{< ref "a.md" >}}`.
    * @param {TextNode} node Text node with the matched text.
    * @param {RegExpMatchArray} match Match, with the URL and the title.
    * @returns {void | TextNode} Text node Lexical goes on with, if any.
@@ -184,7 +232,9 @@ export const LINK = {
           [
             text,
             linkText,
-            ...destination.map((part) => part && neutralizePlaceholderReferences(part)),
+            ...restoreDestination(
+              destination.map((part) => part && neutralizePlaceholderReferences(part)),
+            ),
           ],
           { index: match.index, input: match.input },
         )

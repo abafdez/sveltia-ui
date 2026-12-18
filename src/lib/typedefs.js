@@ -539,6 +539,11 @@
  * @property {(name: string, kind: 'open' | 'close', variant?: string) => string} [formatTag]
  * Function to format a tag as shown in a problem, given the `variant` of its token if it has one.
  * Default: `<name>` and `</name>`.
+ * @property {boolean} [readsLinkDestinations] Whether the destination of a link or an image, like
+ * `{{< ref "a.md" >}}` in `[a]({{< ref "a.md" >}})`, can have tokens. They don’t have to be a valid
+ * destination, with no whitespace, as they are kept as written. The link keeps its text, which is
+ * edited as usual, and its destination is the source of the token. Default: `false`, which skips
+ * the destination of a link, so syntax in it isn’t read; for MDX, `{` or `<` there are text.
  * @property {boolean} [allowSplitTags] Whether an opening tag and its closing tag can be in
  * different paragraphs, which JSX tags can’t. Default: `false`.
  * @property {TextEditorSyntaxTags} [tags] How to read and write a tag, for editor components that

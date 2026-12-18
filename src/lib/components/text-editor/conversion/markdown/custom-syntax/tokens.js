@@ -25,6 +25,11 @@ const LINK_DESTINATION_REGEX =
   /\]\([ \t]*(?:<(?:[^<>\\\n]|\\.)*>(?=[ \t)])|(?:[^\s()<\\]|\\.|\([^\s()]*\))+)/y;
 
 /**
+ * Regular expression to match the start of the destination of a link, including the bracket before
+ * it, capturing the `<` that starts a destination in angle brackets.
+ */
+const LINK_DESTINATION_START_REGEX = /\]\([ \t]*(<)?/y;
+/**
  * Regular expression to match a link reference definition, which runs to the end of the line.
  * @see https://spec.commonmark.org/0.31.2/#link-reference-definitions
  */
@@ -210,9 +215,11 @@ export const createLinePrefixReader = (markdown) => {
  * @param {string} text Text.
  * @param {number} index Index.
  * @param {boolean} isLineStart Whether the index is the start of a line.
+ * @param {boolean} skipsDestinations Whether to skip the destination of a link, which the syntax
+ * doesn’t read tokens in.
  * @returns {number} End index, or the same index if there is no such syntax.
  */
-const skipMarkdownSyntax = (text, index, isLineStart) => {
+const skipMarkdownSyntax = (text, index, isLineStart, skipsDestinations) => {
   const char = text[index];
 
   if (char === '\\') {
@@ -235,10 +242,94 @@ const skipMarkdownSyntax = (text, index, isLineStart) => {
 
   const syntax =
     (char === '<' && matchAt(STICKY_AUTOLINK_REGEX, text, index)) ||
-    (char === ']' && matchAt(LINK_DESTINATION_REGEX, text, index)) ||
+    (char === ']' && skipsDestinations && matchAt(LINK_DESTINATION_REGEX, text, index)) ||
     (isLineStart && matchAt(LINK_DEFINITION_REGEX, text, index));
 
   return index + (syntax ? syntax[0].length : 0);
+};
+
+/**
+ * Find the end of the destination of a link that starts at the given index, and read the tokens in
+ * it, like `{{< ref "a.md" >}}` in `[a]({{< ref "a.md" >}})`. A token can have whitespace or
+ * brackets that a destination can’t, which don’t end it. The title and the closing bracket after
+ * the destination are not part of the result.
+ * @param {string} text Text.
+ * @param {number} index Index of the bracket before the destination.
+ * @param {TextEditorSyntax} syntax Syntax.
+ * @param {(index: number) => ReturnType<typeof tryReadToken>} readTokenAt Function to read the
+ * token at the given index, which is one of the syntax’s start characters.
+ * @returns {{ end: number, tokens: TextEditorSyntaxToken[] } | null | undefined} Result, `null` if
+ * there is no destination, or `undefined` if there is a token that can’t be read.
+ * @see https://spec.commonmark.org/0.31.2/#link-destination
+ */
+const readLinkDestination = (text, index, syntax, readTokenAt) => {
+  const [opening, angle] = matchAt(LINK_DESTINATION_START_REGEX, text, index) ?? [];
+
+  if (!opening) {
+    return null;
+  }
+
+  /** @type {TextEditorSyntaxToken[]} */
+  const tokens = [];
+  let position = index + opening.length;
+  // Depth of the parentheses in a destination without angle brackets
+  let depth = 0;
+
+  while (position < text.length) {
+    const char = text[position];
+
+    if (char === '\\') {
+      position += 2;
+    } else {
+      const token = syntax.startCharacters.includes(char) ? readTokenAt(position) : null;
+
+      if (token === undefined) {
+        return undefined;
+      }
+
+      if (token) {
+        tokens.push(token);
+        position = token.end;
+      } else if (angle ? char === '>' : /\s/.test(char) || (char === ')' && !depth)) {
+        break;
+      } else if (char === '<' || (angle && char === '\n')) {
+        return null;
+      } else {
+        depth += { '(': 1, ')': -1 }[char] ?? 0;
+        position += 1;
+      }
+    }
+  }
+
+  // A destination in angle brackets is followed by whitespace or the end of the link
+  if (angle ? !/^>[ \t)]/.test(text.slice(position, position + 2)) : depth) {
+    return null;
+  }
+
+  return { end: Math.min(position + (angle ? 1 : 0), text.length), tokens };
+};
+
+/**
+ * Find the tokens in the given URL of a link, which are kept as written; see
+ * `TextEditorSyntax.readsLinkDestinations`.
+ * @param {string} url URL, which is the destination of a link as written in the Markdown, between
+ * angle brackets if it has them.
+ * @param {TextEditorSyntax} syntax Syntax.
+ * @returns {TextEditorSyntaxToken[]} Tokens, which are none if the syntax doesn’t read the
+ * destination of a link, or the URL isn’t one that can be written as it is.
+ */
+export const findDestinationTokens = (url, syntax) => {
+  if (!syntax.readsLinkDestinations) {
+    return [];
+  }
+
+  const text = `](${url})`;
+
+  const result = readLinkDestination(text, 0, syntax, (position) =>
+    tryReadToken(syntax, text, position, false),
+  );
+
+  return result?.end === text.length - 1 ? result.tokens : [];
 };
 
 /**
@@ -301,6 +392,33 @@ export const findSyntaxTokens = (markdown, syntax) => {
     previousLine === undefined || blockEnd === index - 1 || BLOCK_LINE_REGEX.test(previousLine);
 
   let lineIndex = 0;
+
+  /**
+   * Read the token at the given index on the line the loop is at, in a blockquote if it’s in one.
+   * @param {number} position Index.
+   * @param {boolean} isLineStart Whether the index is the start of a line.
+   * @returns {ReturnType<typeof tryReadToken>} Token, `null` if there is none, or `undefined` if
+   * there is one that can’t be read.
+   */
+  const readTokenAt = (position, isLineStart) => {
+    // The line the index is on
+    const currentLineIndex = isLineStart ? lineIndex : lineIndex - 1;
+
+    // Anything else at the start of a line is in no blockquote, or is its marker
+    const quoteDepth = syntax.startCharacters.includes(markdown[position])
+      ? getQuoteDepth(getLinePrefix(position, tokens.at(-1)?.end ?? 0))
+      : 0;
+
+    return quoteDepth
+      ? readQuotedToken(position, currentLineIndex, quoteDepth)
+      : tryReadToken(
+          syntax,
+          markdown,
+          position,
+          isLineStart && isAtBlockStart(lines[lineIndex - 1]),
+        );
+  };
+
   // The characters that can start something to skip or read, built once for the whole text
   const scanCharacters = `\\\`<]${syntax.startCharacters}`;
 
@@ -321,27 +439,24 @@ export const findSyntaxTokens = (markdown, syntax) => {
       blockEnd = index;
       codeBlockIndex += 1;
     } else if (isLineStart || scanCharacters.includes(markdown[index])) {
-      const end = skipMarkdownSyntax(markdown, index, isLineStart);
+      const destination =
+        syntax.readsLinkDestinations && markdown[index] === ']'
+          ? readLinkDestination(markdown, index, syntax, (position) => readTokenAt(position, false))
+          : null;
+
+      if (destination === undefined) {
+        return { tokens, errorIndex: index };
+      }
+
+      const end =
+        destination?.end ??
+        skipMarkdownSyntax(markdown, index, isLineStart, !syntax.readsLinkDestinations);
 
       if (end > index) {
+        tokens.push(...(destination?.tokens ?? []));
         index = end;
       } else {
-        // The line the index is on
-        const currentLineIndex = isLineStart ? lineIndex : lineIndex - 1;
-
-        // Anything else at the start of a line is in no blockquote, or is its marker
-        const quoteDepth = syntax.startCharacters.includes(markdown[index])
-          ? getQuoteDepth(getLinePrefix(index, tokens.at(-1)?.end ?? 0))
-          : 0;
-
-        const token = quoteDepth
-          ? readQuotedToken(index, currentLineIndex, quoteDepth)
-          : tryReadToken(
-              syntax,
-              markdown,
-              index,
-              isLineStart && isAtBlockStart(lines[lineIndex - 1]),
-            );
+        const token = readTokenAt(index, isLineStart);
 
         if (token === undefined) {
           return { tokens, errorIndex: index };

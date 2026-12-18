@@ -162,3 +162,14 @@ export const liquidSyntax = {
   allowSplitTags: true,
   tags,
 };
+
+/**
+ * The same syntax that also reads the destination of a link or an image, like Hugo’s shortcodes in
+ * `[a]({{< ref "a.md" >}})` would.
+ * @type {TextEditorSyntax}
+ */
+export const liquidLinksSyntax = {
+  ...liquidSyntax,
+  name: 'liquid-links',
+  readsLinkDestinations: true,
+};

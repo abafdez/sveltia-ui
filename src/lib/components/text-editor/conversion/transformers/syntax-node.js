@@ -30,12 +30,14 @@ export const editorSyntaxes = new WeakMap();
  * @type {WeakMap<LexicalNode, 'open' | 'close' | undefined>}
  */
 const tagKindCache = new WeakMap();
+
 /**
  * Get the syntax of the editor that’s being read or updated. Call this within a read or an update
  * of the editor.
  * @returns {TextEditorSyntax | undefined} Syntax, or `undefined` for an editor that has none.
  */
-const $getEditorSyntax = () => editorSyntaxes.get(getEditor());
+export const $getEditorSyntax = () => editorSyntaxes.get(getEditor());
+
 /**
  * Whether a Markdown shortcut is running; see {@link runShortcut}.
  */
