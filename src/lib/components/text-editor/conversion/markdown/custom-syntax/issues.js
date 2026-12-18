@@ -224,7 +224,11 @@ export const findSyntaxIssue = (value, syntax) => {
   // A closing tag that doesn’t match the last opening one is the first sign that the latter isn’t
   // closed, unless it has no opening tag at all
   if (unopenedTag && !openTags.some(({ name }) => name === unopenedTag.name)) {
-    return createIssue('unopened_tag', unopenedTag.start, format(unopenedTag.name ?? '', 'close'));
+    return createIssue(
+      'unopened_tag',
+      unopenedTag.start,
+      format(unopenedTag.name ?? '', 'close', unopenedTag.variant),
+    );
   }
 
   // The closing tag may come after the syntax that can’t be read
@@ -233,10 +237,18 @@ export const findSyntaxIssue = (value, syntax) => {
   }
 
   if (unclosedTag) {
-    return createIssue('unclosed_tag', unclosedTag.start, format(unclosedTag.name ?? '', 'open'));
+    return createIssue(
+      'unclosed_tag',
+      unclosedTag.start,
+      format(unclosedTag.name ?? '', 'open', unclosedTag.variant),
+    );
   }
 
   return splitTag
-    ? createIssue('split_tag', splitTag.start, format(splitTag.name ?? '', 'open'))
+    ? createIssue(
+        'split_tag',
+        splitTag.start,
+        format(splitTag.name ?? '', 'open', splitTag.variant),
+      )
     : undefined;
 };

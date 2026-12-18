@@ -5,6 +5,10 @@ import { mdxSyntax } from '#lib/components/text-editor/syntaxes/mdx/index.js';
 import { findMdxIssue } from '#lib/components/text-editor/syntaxes/mdx/deprecated.js';
 import { findSyntaxIssue } from './issues.js';
 
+/**
+ * @import { TextEditorSyntax } from '#lib/typedefs.js';
+ */
+
 describe('findMdxIssue()', () => {
   it.each([
     ['text', 'a < b'],
@@ -75,5 +79,41 @@ describe('findSyntaxIssue()', () => {
     ['a\n\n{{ b', { type: 'unreadable', line: 3 }],
   ])('finds the problem in %j with another syntax', (value, issue) => {
     expect(findSyntaxIssue(value, liquidSyntax)).toEqual(issue);
+  });
+
+  describe('with the variant of a tag', () => {
+    // A syntax with two forms of a tag, `{% a %}` and `{%- a %}`, whose tokens have a variant
+    /** @type {TextEditorSyntax} */
+    const variantSyntax = {
+      ...liquidSyntax,
+      /**
+       * Read the token like Liquid, and give a tag its variant.
+       * @type {TextEditorSyntax['readToken']}
+       */
+      readToken: (text, index, context) => {
+        const token = liquidSyntax.readToken(text, index, context);
+
+        return token?.type === 'tag'
+          ? { ...token, variant: text[index + 2] === '-' ? 'trim' : 'plain' }
+          : token;
+      },
+      /**
+       * Format a tag in the form it was written in.
+       * @type {NonNullable<TextEditorSyntax['formatTag']>}
+       */
+      formatTag: (name, kind, variant) =>
+        `{%${variant === 'trim' ? '-' : ''} ${kind === 'close' ? 'end' : ''}${name} %}`,
+    };
+
+    it.each([
+      ['{%- if a %}', { type: 'unclosed_tag', line: 1, tag: '{%- if %}' }],
+      ['{% if a %}', { type: 'unclosed_tag', line: 1, tag: '{% if %}' }],
+      [
+        '{% if a %}{% endif %}\n{%- endfor %}',
+        { type: 'unopened_tag', line: 2, tag: '{%- endfor %}' },
+      ],
+    ])('passes it to `formatTag` for %j', (value, issue) => {
+      expect(findSyntaxIssue(value, variantSyntax)).toEqual(issue);
+    });
   });
 });

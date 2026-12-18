@@ -419,6 +419,8 @@
  * @property {number} end End index, which is exclusive.
  * @property {string} [name] Name of a tag, which is empty for a fragment.
  * @property {'open' | 'close' | 'self-closing'} [kind] Kind of a tag.
+ * @property {string} [variant] Form of a tag, if the syntax has more than one for the same tag,
+ * like `<` and `%` of `{{< a >}}` and `{{% a %}}` in Hugo. It’s given to `formatTag`.
  */
 
 /**
@@ -534,8 +536,9 @@
  * @property {(source: string) => boolean} [isStatement] Function to check if the source of a piece
  * of syntax is a statement, which has a paragraph of its own at the top level. Default: whether the
  * first token read from it is a `statement`.
- * @property {(name: string, kind: 'open' | 'close') => string} [formatTag] Function to format a tag
- * as shown in a problem. Default: `<name>` and `</name>`.
+ * @property {(name: string, kind: 'open' | 'close', variant?: string) => string} [formatTag]
+ * Function to format a tag as shown in a problem, given the `variant` of its token if it has one.
+ * Default: `<name>` and `</name>`.
  * @property {boolean} [allowSplitTags] Whether an opening tag and its closing tag can be in
  * different paragraphs, which JSX tags can’t. Default: `false`.
  * @property {TextEditorSyntaxTags} [tags] How to read and write a tag, for editor components that
