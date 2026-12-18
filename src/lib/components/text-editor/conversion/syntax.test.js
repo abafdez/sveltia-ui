@@ -157,3 +157,46 @@ describe('A syntax other than MDX', () => {
     ).toEqual([true, false, false]);
   });
 });
+
+describe('the tags of a syntax', () => {
+  const { tags } = liquidSyntax;
+
+  it.each([
+    ['{% if %}{% endif %}', { name: 'if', kind: 'open', attributes: {}, content: '' }],
+    [
+      '{% for "a" b=1 c=true %}\n{{ d }}\n{% endfor %}',
+      {
+        name: 'for',
+        kind: 'open',
+        attributes: { 0: 'a', b: 1, c: true },
+        content: '\n{{ d }}\n',
+      },
+    ],
+    [
+      '{% include "a" "b" %}',
+      { name: 'include', kind: 'self-closing', attributes: { 0: 'a', 1: 'b' } },
+    ],
+  ])('are read from %j', (source, tag) => {
+    expect(tags?.read(source)).toEqual(tag);
+  });
+
+  it.each(['{{ a }}', '{% if a > b %}{% endif %}', '{% if a %}', '{% endif %}', 'if'])(
+    'are not read from %j',
+    (source) => {
+      expect(tags?.read(source)).toBeUndefined();
+    },
+  );
+
+  it('are written back as they were read', () => {
+    [
+      '{% if a=1 %}{% endif %}',
+      '{% include "a" b=false %}',
+      '{% for "a" %}\nb\n{% endfor %}',
+    ].forEach((source) => {
+      const tag = /** @type {any} */ (tags?.read(source));
+      const children = tag.content?.replace(/^\n|\n$/g, '');
+
+      expect(tags?.write({ name: tag.name, attributes: tag.attributes, children })).toBe(source);
+    });
+  });
+});

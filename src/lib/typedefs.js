@@ -461,6 +461,61 @@
  */
 
 /**
+ * Value of an attribute of a tag: what a literal of the syntax stands for, like `"a"`, `{1}`,
+ * `{true}`, `{["a"]}` or `{{ a: 1 }}` in MDX.
+ * @typedef {string | number | boolean | null | TextEditorSyntaxValue[] |
+ * { [key: string]: TextEditorSyntaxValue }} TextEditorSyntaxValue
+ */
+
+/**
+ * A tag read from its source.
+ * @typedef {object} TextEditorSyntaxTag
+ * @property {string} name Name of the tag, which is empty for a fragment.
+ * @property {'open' | 'self-closing'} kind Kind: `self-closing` for a tag without content, like
+ * `<A />` or `{{< a />}}`, or `open` for a tag with a closing tag.
+ * @property {Record<string, TextEditorSyntaxValue>} attributes Values of the attributes, in the
+ * order they are written. An attribute without a name, like the `"Title"` of `{{< a "Title" >}}`,
+ * is named by its position, starting with `0`. An attribute without a value, like `b` in `<A b>`,
+ * is `true`.
+ * @property {string} [variant] Form of the tag, if the syntax has more than one for the same tag,
+ * like `<` and `%` of `{{< a >}}` and `{{% a %}}` in Hugo.
+ * @property {string} [content] Source between the opening tag and the closing tag, as written.
+ * Only for an `open` tag.
+ */
+
+/**
+ * A tag to be written as source.
+ * @typedef {object} TextEditorSyntaxTagParts
+ * @property {string} name Name of the tag.
+ * @property {Record<string, TextEditorSyntaxValue | undefined>} attributes Values of the
+ * attributes, written in this order. One that is `undefined` is left out. A numeric name, like `0`,
+ * is a position.
+ * @property {string} [children] Source to put between the opening and the closing tag. A tag
+ * without any is self-closing.
+ * @property {boolean} [inline] Whether the tag is within a paragraph, so the children are on the
+ * same line. Otherwise, the tags are on lines of their own.
+ * @property {string} [variant] Form of the tag, as in {@link TextEditorSyntaxTag}. Default: the
+ * first form of the syntax.
+ */
+
+/**
+ * What a syntax can do with the tags that the editor components are written as: reading a tag from
+ * the source of an instance, and writing it back, with the values as the attributes of the tag.
+ * Which field can hold which value is up to the editor component.
+ * @typedef {object} TextEditorSyntaxTags
+ * @property {(source: string) => TextEditorSyntaxTag | undefined} read Function to read the source
+ * of an element: a self-closing tag, or an opening tag and its closing tag with the content between
+ * them. It returns `undefined` if the source is anything else, or has an attribute that can’t be
+ * read as a value, like a reference to a variable, so that an editor component can’t change the tag
+ * without losing something.
+ * @property {(parts: TextEditorSyntaxTagParts) => string} write Function to write an element.
+ * @property {(text: string, options: { inline: boolean }) => string} [escapeContent] Function to
+ * escape plain text to be put between the tags, so it isn’t read as syntax.
+ * @property {(text: string) => string} [unescapeContent] Function to restore the text escaped with
+ * `escapeContent`.
+ */
+
+/**
  * Syntax of a template language, like MDX, that the text editor keeps intact.
  * @typedef {object} TextEditorSyntax
  * @property {string} name Name of the syntax, like `mdx`.
@@ -483,6 +538,8 @@
  * as shown in a problem. Default: `<name>` and `</name>`.
  * @property {boolean} [allowSplitTags] Whether an opening tag and its closing tag can be in
  * different paragraphs, which JSX tags can’t. Default: `false`.
+ * @property {TextEditorSyntaxTags} [tags] How to read and write a tag, for editor components that
+ * are written as tags of the syntax.
  */
 
 /**

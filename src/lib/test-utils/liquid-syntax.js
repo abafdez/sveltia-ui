@@ -3,7 +3,12 @@
  */
 
 /**
- * @import { TextEditorSyntax, TextEditorSyntaxTokenReader } from '#lib/typedefs.js';
+ * @import {
+ * TextEditorSyntax,
+ * TextEditorSyntaxTags,
+ * TextEditorSyntaxTokenReader,
+ * TextEditorSyntaxValue,
+ * } from '#lib/typedefs.js';
  */
 
 /**
@@ -56,6 +61,81 @@ const readToken = (text, start, { isBlockStart }) => {
 };
 
 /**
+ * Regular expression to match the next argument of a tag, capturing the name, if any, and the
+ * value, which is a string, a number or a boolean.
+ */
+const ARGUMENT_REGEX = /\s*(?:(\w+)\s*=\s*)?("[^"\n]*"|-?\d+(?:\.\d+)?\b|true\b|false\b)/y;
+
+/**
+ * Read the source of a Liquid tag, like `{% name "positional" key=1 flag=true %}`, where a
+ * positional argument is named by its position, with its `end` tag for the paired ones.
+ * @param {string} source Source.
+ * @returns {ReturnType<TextEditorSyntaxTags['read']>} Tag.
+ */
+const readTag = (source) => {
+  const [, name, args] = source.match(/^\{%-?\s*(\w+)((?:[^%]|%(?!\}))*?)-?%\}/) ?? [];
+
+  if (!name || /^end/.test(name)) {
+    return undefined;
+  }
+
+  const open = /** @type {string} */ (source.match(/^\{%[^]*?%\}/)?.[0]);
+  /** @type {Record<string, TextEditorSyntaxValue>} */
+  const attributes = {};
+  let index = 0;
+  let position = 0;
+
+  while (args.slice(index).trim()) {
+    ARGUMENT_REGEX.lastIndex = index;
+
+    const [match, key, value] = ARGUMENT_REGEX.exec(args) ?? [];
+
+    if (!match) {
+      return undefined;
+    }
+
+    attributes[key ?? String(position)] = JSON.parse(value);
+    position += key ? 0 : 1;
+    index += match.length;
+  }
+
+  if (open === source) {
+    return { name, kind: 'self-closing', attributes };
+  }
+
+  const closing = `{% end${name} %}`;
+
+  return source.endsWith(closing)
+    ? { name, kind: 'open', attributes, content: source.slice(open.length, -closing.length) }
+    : undefined;
+};
+
+/**
+ * Write a Liquid tag.
+ * @param {Parameters<TextEditorSyntaxTags['write']>[0]} parts Parts of the tag.
+ * @returns {string} Source.
+ */
+const writeTag = ({ name, attributes, children, inline = false }) => {
+  const args = Object.entries(attributes)
+    .filter(([, value]) => value !== undefined)
+    .map(([key, value]) => `${/^\d+$/.test(key) ? '' : `${key}=`}${JSON.stringify(value)}`);
+
+  const open = `{% ${[name, ...args].join(' ')} %}`;
+
+  if (!children) {
+    return PAIRED_TAGS.has(name) ? `${open}{% end${name} %}` : open;
+  }
+
+  return inline ? `${open}${children}{% end${name} %}` : `${open}\n${children}\n{% end${name} %}`;
+};
+
+/**
+ * Tags of Liquid.
+ * @type {TextEditorSyntaxTags}
+ */
+const tags = { read: readTag, write: writeTag };
+
+/**
  * A syntax like Liquid, to test what a syntax other than MDX gets: `{% tag %}` and its `end` tag
  * for the ones in {@link PAIRED_TAGS}, `{% tag %}` alone for the others, `{{ output }}` and
  * `{# comment #}`, and `{% extends %}` for a statement. The HTML is left alone, unlike MDX.
@@ -80,4 +160,5 @@ export const liquidSyntax = {
    */
   formatTag: (name, kind) => (kind === 'close' ? `{% end${name} %}` : `{% ${name} %}`),
   allowSplitTags: true,
+  tags,
 };
