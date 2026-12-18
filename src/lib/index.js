@@ -88,7 +88,7 @@ export { default as VisibilityObserver } from './components/util/visibility-obse
 export { IMPORT_UPDATE_TAG } from './components/text-editor/constants.js';
 export { getLineIndents } from './components/text-editor/conversion/markdown/line-indents.js';
 export { findMdxIssue } from './components/text-editor/conversion/markdown/mdx/issues.js';
-export { findMdxTokens } from './components/text-editor/conversion/markdown/mdx/tokens.js';
+export { findSyntaxTokens as findMdxTokens } from './components/text-editor/conversion/markdown/mdx/tokens.js';
 export {
   $createMdxNode,
   $isMdxNode,

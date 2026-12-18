@@ -5,10 +5,10 @@
 import { MDX_SYNTAX_PLACEHOLDER } from '../../placeholder-chars.js';
 import { getLineIndents } from '../line-indents.js';
 import { LIST_MARKER, MARKER_END, PARAGRAPH_INTERRUPTER } from '../syntax.js';
-import { findMdxTokens } from './tokens.js';
+import { findSyntaxTokens } from './tokens.js';
 
 /**
- * @import { MdxToken } from './tokens.js';
+ * @import { TextEditorSyntaxToken } from '#lib/typedefs.js';
  */
 
 /**
@@ -87,8 +87,8 @@ const getContainers = (lines) => {
  * by pressing the Enter key within a pair of tags on the same line, or turning the line of a tag
  * into a list.
  * @param {string} value MDX.
- * @param {MdxToken[]} tokens MDX syntax in the value.
- * @returns {(openTag: MdxToken, closeTag: MdxToken) => boolean} Function.
+ * @param {TextEditorSyntaxToken[]} tokens MDX syntax in the value.
+ * @returns {(openTag: TextEditorSyntaxToken, closeTag: TextEditorSyntaxToken) => boolean} Function.
  */
 const createSplitTagFinder = (value, tokens) => {
   const lines = value.split('\n');
@@ -118,7 +118,7 @@ const createSplitTagFinder = (value, tokens) => {
   /**
    * Get the start of the line the given tag is on. If syntax over lines ends on the line, it’s that
    * of the line the syntax starts on.
-   * @param {MdxToken} tag Tag.
+   * @param {TextEditorSyntaxToken} tag Tag.
    * @returns {number} Index.
    */
   const getLineStart = ({ start }) => maskedValue.lastIndexOf('\n', start - 1) + 1;
@@ -126,7 +126,7 @@ const createSplitTagFinder = (value, tokens) => {
   /**
    * Check if the given tag shares its line with text, so it’s part of a paragraph. A tag on a line
    * with nothing but other MDX syntax is a block on its own.
-   * @param {MdxToken} tag Tag.
+   * @param {TextEditorSyntaxToken} tag Tag.
    * @returns {boolean} Result.
    */
   const isTagInText = (tag) => {
@@ -179,10 +179,10 @@ const createSplitTagFinder = (value, tokens) => {
  * @returns {MdxIssue | undefined} Problem, if any.
  */
 export const findMdxIssue = (value) => {
-  const { tokens, errorIndex } = findMdxTokens(value);
-  /** @type {MdxToken[]} */
+  const { tokens, errorIndex } = findSyntaxTokens(value);
+  /** @type {TextEditorSyntaxToken[]} */
   const openTags = [];
-  /** @type {MdxToken | undefined} */
+  /** @type {TextEditorSyntaxToken | undefined} */
   let splitTag;
   const isSplit = createSplitTagFinder(value, tokens);
 
@@ -212,7 +212,7 @@ export const findMdxIssue = (value) => {
       return true;
     }
 
-    const openTag = /** @type {MdxToken} */ (openTags.pop());
+    const openTag = /** @type {TextEditorSyntaxToken} */ (openTags.pop());
 
     if (!splitTag && isSplit(openTag, token)) {
       splitTag = openTag;

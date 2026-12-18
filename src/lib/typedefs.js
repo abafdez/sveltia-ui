@@ -410,6 +410,46 @@
  */
 
 /**
+ * A piece of syntax of a template language, like MDX, in Markdown.
+ * @typedef {object} TextEditorSyntaxToken
+ * @property {'statement' | 'expression' | 'comment' | 'tag'} type Type: a block of statements, like
+ * the `import` and `export` statements of MDX, an expression like `{a * b}`, a comment like
+ * `{/* Note *\/}` or `<!-- Note -->`, or a tag like `<Callout type="info">`.
+ * @property {number} start Start index.
+ * @property {number} end End index, which is exclusive.
+ * @property {string} [name] Name of a tag, which is empty for a fragment.
+ * @property {'open' | 'close' | 'self-closing'} [kind] Kind of a tag.
+ */
+
+/**
+ * Result of `findSyntaxTokens()`.
+ * @typedef {object} TextEditorSyntaxTokens
+ * @property {TextEditorSyntaxToken[]} tokens Tokens in the order they appear, which don’t overlap.
+ * @property {number} [errorIndex] Index of the syntax that can’t be read, like an expression that
+ * isn’t closed, where the search has stopped. `undefined` if the whole string has been read.
+ */
+
+/**
+ * Function to read the token at the given index of a text.
+ * @callback TextEditorSyntaxTokenReader
+ * @param {string} text Text.
+ * @param {number} index Index.
+ * @param {{ isBlockStart: boolean }} context Context. `isBlockStart` is `true` at the start of a
+ * block at the top level, where a statement can be read.
+ * @returns {TextEditorSyntaxToken | null | undefined} Token, `null` if there is none, or
+ * `undefined` if there is one that can’t be read, in which case the rich text mode is unavailable.
+ */
+
+/**
+ * Syntax of a template language, like MDX, that the text editor keeps intact.
+ * @typedef {object} TextEditorSyntax
+ * @property {string} name Name of the syntax, like `mdx`.
+ * @property {string} startCharacters Characters a token can start with, like `<{`. Statements are
+ * also read at the start of each block, whatever its first character.
+ * @property {TextEditorSyntaxTokenReader} readToken Function to read the token at the given index.
+ */
+
+/**
  * Context of inserting an editor component into the rich text editor.
  * @typedef {object} TextEditorComponentInsertionContext
  * @property {() => string} getSelectedMarkdown Function to get the Markdown of the selected content

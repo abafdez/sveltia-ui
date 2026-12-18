@@ -8,14 +8,14 @@ import { getLineIndents, LIST_ITEM_REGEX } from '../line-indents.js';
 import { SETEXT_UNDERLINE_REGEX, TABLE_ROW_REGEX } from '../block-structure.js';
 import { joinSourceLines } from './source.js';
 import {
-  findMdxTokens,
+  findSyntaxTokens,
   findQuotedCodeBlocks,
   createLinePrefixReader,
   getLineStarts,
 } from './tokens.js';
 
 /**
- * @import { MdxToken } from './tokens.js';
+ * @import { TextEditorSyntaxToken } from '#lib/typedefs.js';
  */
 
 /**
@@ -121,7 +121,7 @@ export const decodeMdx = (letters) =>
  * list item that has a list or an underlined heading. Moving either could split the element it’s
  * in, or is, which is an error in MDX.
  * @param {string} markdown Markdown.
- * @param {MdxToken[]} tokens MDX syntax in the Markdown.
+ * @param {TextEditorSyntaxToken[]} tokens MDX syntax in the Markdown.
  * @returns {{ start: number, end: number }[]} Ranges to be hidden, in the order they appear.
  */
 const addContainerContent = (markdown, tokens) => {
@@ -146,7 +146,7 @@ const addContainerContent = (markdown, tokens) => {
       !codeBlocks.some(({ start, end }) => index > start && index <= end),
   );
 
-  /** @type {(MdxToken | { start: number, end: number, kind?: undefined })[]} */
+  /** @type {(TextEditorSyntaxToken | { start: number, end: number, kind?: undefined })[]} */
   const ranges = [
     ...tokens,
     ...containerCodeBlocks
@@ -346,7 +346,7 @@ const unmaskCodeBlocks = (markdown) => {
  * Markdown was imported anyway.
  */
 export const maskMdx = (markdown) => {
-  const { tokens, errorIndex } = findMdxTokens(markdown);
+  const { tokens, errorIndex } = findSyntaxTokens(markdown);
 
   if (errorIndex !== undefined) {
     throw new Error(`Unsupported MDX syntax at index ${errorIndex}`);

@@ -29,7 +29,7 @@ import {
 } from '#lib/test-utils/mdx.js';
 import { convertMarkdownToLexical } from './import.js';
 import { findMdxIssue } from './markdown/mdx/issues.js';
-import { findMdxTokens } from './markdown/mdx/tokens.js';
+import { findSyntaxTokens } from './markdown/mdx/tokens.js';
 import { exportMarkdown } from './update.js';
 
 /**
@@ -74,7 +74,7 @@ const expectNoFailures = (failures) => {
  * @returns {string[]} Source of each piece.
  */
 const getSyntax = (markdown) =>
-  findMdxTokens(markdown).tokens.map(({ start, end }) =>
+  findSyntaxTokens(markdown).tokens.map(({ start, end }) =>
     markdown.slice(start, end).replace(/[\s>]/g, ''),
   );
 

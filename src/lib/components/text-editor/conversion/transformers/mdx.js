@@ -7,7 +7,7 @@ import { $setState as setState, TextNode } from 'lexical';
 
 import { decodeMdx, encodeMdx, MASKED_MDX_REGEX } from '../markdown/mdx/mask.js';
 import { isCodeBlockSource } from '../markdown/mdx/source.js';
-import { findMdxTokens } from '../markdown/mdx/tokens.js';
+import { findSyntaxTokens } from '../markdown/mdx/tokens.js';
 import { CODE_TAB_PLACEHOLDER } from '../placeholder-chars.js';
 import { rawSyntaxState } from './raw-syntax.js';
 
@@ -133,7 +133,7 @@ export class MdxNode extends TextNode {
 
     if (!tagKindCache.has(node)) {
       const text = node.getTextContent();
-      const { kind, end } = findMdxTokens(text).tokens[0] ?? {};
+      const { kind, end } = findSyntaxTokens(text).tokens[0] ?? {};
 
       // A whole element can be a piece of syntax as well; see `maskMdx()`
       tagKindCache.set(node, kind !== 'self-closing' && end === text.length ? kind : undefined);
