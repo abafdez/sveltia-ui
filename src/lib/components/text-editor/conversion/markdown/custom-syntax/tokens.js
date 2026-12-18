@@ -301,6 +301,8 @@ export const findSyntaxTokens = (markdown, syntax) => {
     previousLine === undefined || blockEnd === index - 1 || BLOCK_LINE_REGEX.test(previousLine);
 
   let lineIndex = 0;
+  // The characters that can start something to skip or read, built once for the whole text
+  const scanCharacters = `\\\`<]${syntax.startCharacters}`;
 
   while (index < markdown.length) {
     // A code block the last token runs over isn’t one
@@ -318,7 +320,7 @@ export const findSyntaxTokens = (markdown, syntax) => {
       index = codeBlocks[codeBlockIndex].end;
       blockEnd = index;
       codeBlockIndex += 1;
-    } else if (isLineStart || `\\\`<]${syntax.startCharacters}`.includes(markdown[index])) {
+    } else if (isLineStart || scanCharacters.includes(markdown[index])) {
       const end = skipMarkdownSyntax(markdown, index, isLineStart);
 
       if (end > index) {
