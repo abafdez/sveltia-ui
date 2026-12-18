@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { findMdxIssue } from './issues.js';
+import { liquidSyntax } from '#lib/test-utils/liquid-syntax.js';
+import { findMdxIssue, findSyntaxIssue } from './issues.js';
 
 describe('findMdxIssue()', () => {
   it.each([
@@ -42,5 +43,31 @@ describe('findMdxIssue()', () => {
     ['<A>\n{b</A>', { type: 'unreadable', line: 2 }],
   ])('finds the problem in %j', (value, issue) => {
     expect(findMdxIssue(value)).toEqual(issue);
+  });
+});
+
+describe('findSyntaxIssue()', () => {
+  it('finds the problem in the MDX syntax by default', () => {
+    expect(findSyntaxIssue('<A>')).toEqual({ type: 'unclosed_tag', line: 1, tag: '<A>' });
+    expect(findSyntaxIssue('<A>')).toEqual(findMdxIssue('<A>'));
+  });
+
+  it.each([
+    ['a tag and its end tag', '{% if a %}b{% endif %}'],
+    ['a tag nested in itself', '{% if a %}\n{% if b %}c{% endif %}\n{% endif %}'],
+    ['a tag alone', '{% assign a = 1 %}{{ b }}{# c #}'],
+    ['tags in different paragraphs', '{% if a %}\n\nb\n\n{% endif %}'],
+    ['tags in code', '`{% if a %}`\n\n```\n{% endfor %}\n```'],
+  ])('accepts %s with another syntax', (_label, value) => {
+    expect(findSyntaxIssue(value, liquidSyntax)).toBeUndefined();
+  });
+
+  it.each([
+    ['a\n{% if a %}', { type: 'unclosed_tag', line: 2, tag: '{% if %}' }],
+    ['{% if a %}{% for b in c %}{% endif %}', { type: 'unclosed_tag', line: 1, tag: '{% for %}' }],
+    ['{% if a %}{% endif %}\n{% endfor %}', { type: 'unopened_tag', line: 2, tag: '{% endfor %}' }],
+    ['a\n\n{{ b', { type: 'unreadable', line: 3 }],
+  ])('finds the problem in %j with another syntax', (value, issue) => {
+    expect(findSyntaxIssue(value, liquidSyntax)).toEqual(issue);
   });
 });

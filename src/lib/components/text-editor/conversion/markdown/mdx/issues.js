@@ -5,21 +5,12 @@
 import { MDX_SYNTAX_PLACEHOLDER } from '../../placeholder-chars.js';
 import { getLineIndents } from '../line-indents.js';
 import { LIST_MARKER, MARKER_END, PARAGRAPH_INTERRUPTER } from '../syntax.js';
+import { mdxSyntax } from './syntax.js';
 import { findSyntaxTokens } from './tokens.js';
 
 /**
+ * @import { TextEditorSyntax, TextEditorSyntaxIssue } from '#lib/typedefs.js';
  * @import { TextEditorSyntaxToken } from '#lib/typedefs.js';
- */
-
-/**
- * Problem with the MDX syntax that would make a site build fail.
- * @typedef {object} MdxIssue
- * @property {'unclosed_tag' | 'unopened_tag' | 'split_tag' | 'unreadable'} type Type: an opening
- * tag without a closing one, a closing tag without an opening one, a pair of tags that aren’t in
- * the same paragraph while either is in one, or any syntax that can’t be read, like an expression
- * that isn’t closed. The rich text mode isn’t available for the last one.
- * @property {number} line Line number, starting with 1.
- * @property {string} [tag] Tag, like `<Callout>`.
  */
 
 /**
@@ -173,13 +164,21 @@ const createSplitTagFinder = (value, tokens) => {
 };
 
 /**
- * Find the first problem with the MDX syntax in the given value. Each tag has to be closed in the
- * right order, unlike in HTML, where some tags like `<br>` don’t have to be.
- * @param {string} value MDX.
- * @returns {MdxIssue | undefined} Problem, if any.
+ * Format a tag the way MDX does, like `<Callout>`.
+ * @type {NonNullable<TextEditorSyntax['formatTag']>}
  */
-export const findMdxIssue = (value) => {
-  const { tokens, errorIndex } = findSyntaxTokens(value);
+const formatTag = (name, kind) => (kind === 'close' ? `</${name}>` : `<${name}>`);
+
+/**
+ * Find the first problem with the syntax in the given value. Each tag has to be closed in the
+ * right order, unlike in HTML, where some tags like `<br>` don’t have to be.
+ * @param {string} value Markdown with the syntax.
+ * @param {TextEditorSyntax} [syntax] Syntax. Default: MDX.
+ * @returns {TextEditorSyntaxIssue | undefined} Problem, if any.
+ */
+export const findSyntaxIssue = (value, syntax = mdxSyntax) => {
+  const { tokens, errorIndex } = findSyntaxTokens(value, syntax);
+  const { formatTag: format = formatTag, allowSplitTags = false } = syntax;
   /** @type {TextEditorSyntaxToken[]} */
   const openTags = [];
   /** @type {TextEditorSyntaxToken | undefined} */
@@ -188,10 +187,10 @@ export const findMdxIssue = (value) => {
 
   /**
    * Create an object for the problem at the given index.
-   * @param {MdxIssue['type']} type Type.
+   * @param {TextEditorSyntaxIssue['type']} type Type.
    * @param {number} index Index.
    * @param {string} [tag] Tag.
-   * @returns {MdxIssue} Problem.
+   * @returns {TextEditorSyntaxIssue} Problem.
    */
   const createIssue = (type, index, tag) => ({
     type,
@@ -214,7 +213,7 @@ export const findMdxIssue = (value) => {
 
     const openTag = /** @type {TextEditorSyntaxToken} */ (openTags.pop());
 
-    if (!splitTag && isSplit(openTag, token)) {
+    if (!splitTag && !allowSplitTags && isSplit(openTag, token)) {
       splitTag = openTag;
     }
 
@@ -226,7 +225,7 @@ export const findMdxIssue = (value) => {
   // A closing tag that doesn’t match the last opening one is the first sign that the latter isn’t
   // closed, unless it has no opening tag at all
   if (unopenedTag && !openTags.some(({ name }) => name === unopenedTag.name)) {
-    return createIssue('unopened_tag', unopenedTag.start, `</${unopenedTag.name}>`);
+    return createIssue('unopened_tag', unopenedTag.start, format(unopenedTag.name ?? '', 'close'));
   }
 
   // The closing tag may come after the syntax that can’t be read
@@ -235,8 +234,18 @@ export const findMdxIssue = (value) => {
   }
 
   if (unclosedTag) {
-    return createIssue('unclosed_tag', unclosedTag.start, `<${unclosedTag.name}>`);
+    return createIssue('unclosed_tag', unclosedTag.start, format(unclosedTag.name ?? '', 'open'));
   }
 
-  return splitTag ? createIssue('split_tag', splitTag.start, `<${splitTag.name}>`) : undefined;
+  return splitTag
+    ? createIssue('split_tag', splitTag.start, format(splitTag.name ?? '', 'open'))
+    : undefined;
 };
+
+/**
+ * Find the first problem with the MDX syntax in the given value; see {@link findSyntaxIssue}.
+ * @param {string} value MDX.
+ * @returns {TextEditorSyntaxIssue | undefined} Problem, if any.
+ * @deprecated Use `findSyntaxIssue()`.
+ */
+export const findMdxIssue = (value) => findSyntaxIssue(value, mdxSyntax);

@@ -196,12 +196,12 @@ const $moveToParagraph = (node) => {
  */
 const $isolateBlock = (node) => {
   const parent = node.getParent();
-  const isEsm = node.isEsm();
+  const isStatement = node.isStatement();
   const isInTable = isTableCellNode(parent?.getParent());
   const isInTopParagraph = isParagraphNode(parent) && isRootNode(parent.getParent());
 
   if (
-    (isEsm && !isInTopParagraph) ||
+    (isStatement && !isInTopParagraph) ||
     ((isInTable || parent?.getType() === 'heading') &&
       !isSingleLineSource(node.getTextContent()) &&
       !node.getTagKind())
@@ -211,7 +211,7 @@ const $isolateBlock = (node) => {
     return;
   }
 
-  if (!isEsm || !isInTopParagraph) {
+  if (!isStatement || !isInTopParagraph) {
     return;
   }
 

@@ -441,6 +441,17 @@
  */
 
 /**
+ * Problem with the syntax that would make a site build fail.
+ * @typedef {object} TextEditorSyntaxIssue
+ * @property {'unclosed_tag' | 'unopened_tag' | 'split_tag' | 'unreadable'} type Type: an opening
+ * tag without a closing one, a closing tag without an opening one, a pair of tags that aren’t in
+ * the same paragraph while either is in one, or any syntax that can’t be read, like an expression
+ * that isn’t closed. The rich text mode isn’t available for the last one.
+ * @property {number} line Line number, starting with 1.
+ * @property {string} [tag] Tag, like `<Callout>`.
+ */
+
+/**
  * Function to escape the prose that would be read as syntax.
  * @callback TextEditorSyntaxEscape
  * @param {string} markdown Markdown exported from the text node with its format, in which every
@@ -465,6 +476,13 @@
  * example with a character reference, after the characters have been escaped.
  * @property {boolean} [hasHtml] Whether the Markdown has HTML blocks besides the syntax, so a `<`
  * may start one. Default: `true`.
+ * @property {(source: string) => boolean} [isStatement] Function to check if the source of a piece
+ * of syntax is a statement, which has a paragraph of its own at the top level. Default: whether the
+ * first token read from it is a `statement`.
+ * @property {(name: string, kind: 'open' | 'close') => string} [formatTag] Function to format a tag
+ * as shown in a problem. Default: `<name>` and `</name>`.
+ * @property {boolean} [allowSplitTags] Whether an opening tag and its closing tag can be in
+ * different paragraphs, which JSX tags can’t. Default: `false`.
  */
 
 /**

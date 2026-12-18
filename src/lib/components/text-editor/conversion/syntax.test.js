@@ -4,71 +4,11 @@ import { $getRoot as getRoot, $createTextNode as createTextNode } from 'lexical'
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createEditor, disposeEditors } from '#lib/test-utils/html-editor.js';
+import { liquidSyntax } from '#lib/test-utils/liquid-syntax.js';
 import { findSyntaxTokens } from './markdown/mdx/tokens.js';
 import { convertMarkdownToLexical } from './import.js';
+import { $isSyntaxNode as isSyntaxNode } from './transformers/mdx.js';
 import { exportMarkdown } from './update.js';
-
-/**
- * @import { TextEditorSyntax, TextEditorSyntaxTokenReader } from '#lib/typedefs.js';
- */
-
-/**
- * Names of the Liquid tags that come with an `end` tag.
- */
-const PAIRED_TAGS = new Set(['capture', 'case', 'for', 'if', 'unless']);
-
-/**
- * Read the token of the Liquid syntax at the given index.
- * @type {TextEditorSyntaxTokenReader}
- */
-const readToken = (text, start) => {
-  const opening = text.slice(start, start + 2);
-  const closing = { '{%': '%}', '{{': '}}', '{#': '#}' }[opening];
-
-  if (!closing) {
-    return null;
-  }
-
-  const end = text.indexOf(closing, start + 2);
-
-  if (end === -1) {
-    return undefined;
-  }
-
-  const source = text.slice(start, end + 2);
-
-  if (opening === '{{') {
-    return { type: 'expression', start, end: end + 2 };
-  }
-
-  if (opening === '{#') {
-    return { type: 'comment', start, end: end + 2 };
-  }
-
-  const [, isEnd, name] = /** @type {RegExpMatchArray} */ (source.match(/^\{%-?\s*(end)?(\w+)/));
-  const isPaired = PAIRED_TAGS.has(name);
-
-  return {
-    type: 'tag',
-    start,
-    end: end + 2,
-    name,
-    kind: isPaired ? (isEnd ? 'close' : 'open') : 'self-closing',
-  };
-};
-
-/**
- * A syntax like Liquid, to test what a syntax other than MDX gets: `{% tag %}` and its `end` tag
- * for the ones in {@link PAIRED_TAGS}, `{% tag %}` alone for the others, `{{ output }}` and
- * `{# comment #}`. The HTML is left alone, unlike MDX.
- * @type {TextEditorSyntax}
- */
-const liquidSyntax = {
-  name: 'liquid',
-  startCharacters: '{',
-  escapeCharacters: '{',
-  readToken,
-};
 
 /**
  * Import the given Markdown to a new editor with the Liquid syntax, and export the content.
@@ -191,5 +131,29 @@ describe('A syntax other than MDX', () => {
       second.getChildAtIndex(1).insertAfter(createTextNode('d'));
     });
     expect(getMarkdown()).toBe('{% if a %}**c**\n{% endif %}\n\n{% if a %}**c**d{% endif %}');
+  });
+
+  it('has statements of its own', async () => {
+    const markdown = '{% extends "base" %}\n\n{% if a %}b{% endif %}';
+    const { editor } = createEditor({ format: 'markdown', syntax: liquidSyntax });
+
+    expect(findSyntaxTokens(markdown, liquidSyntax).tokens.map(({ type }) => type)).toEqual([
+      'statement',
+      'tag',
+      'tag',
+    ]);
+
+    const { enabledTransformers } = createEditor({ format: 'markdown', syntax: liquidSyntax });
+
+    await convertMarkdownToLexical(editor, markdown, enabledTransformers);
+
+    expect(
+      editor.read(() =>
+        getRoot()
+          .getAllTextNodes()
+          .filter((node) => isSyntaxNode(node))
+          .map((node) => /** @type {any} */ (node).isStatement()),
+      ),
+    ).toEqual([true, false, false]);
   });
 });

@@ -9,6 +9,11 @@ import { matchAt, readTag, skipEsm, skipGroup } from './javascript.js';
  */
 
 /**
+ * Regular expression to match the start of a block of `import` and `export` statements.
+ */
+const STATEMENT_REGEX = /^(?:import|export)\b/;
+
+/**
  * Regular expression to match the start of an `import` or `export` statement. MDX takes any block
  * that starts with either word for one, but text like `import duties rise` is an error there, so
  * it’s read as text, which is then escaped; see `escapeEsmKeyword()`.
@@ -61,6 +66,12 @@ const readToken = (text, start, { isBlockStart }) => {
 };
 
 /**
+ * Check if the source of a piece of MDX syntax is a block of `import` and `export` statements.
+ * @type {NonNullable<TextEditorSyntax['isStatement']>}
+ */
+const isStatement = (source) => STATEMENT_REGEX.test(source);
+
+/**
  * MDX: `import` and `export` statements, expressions, comments and JSX tags.
  * @type {TextEditorSyntax}
  * @see https://mdxjs.com/docs/what-is-mdx/
@@ -70,4 +81,5 @@ export const mdxSyntax = {
   label: 'MDX',
   startCharacters: '<{',
   readToken,
+  isStatement,
 };

@@ -19,11 +19,6 @@ import { rawSyntaxState } from './raw-syntax.js';
  */
 
 /**
- * Regular expression to match the start of a block of `import` and `export` statements.
- */
-const ESM_REGEX = /^(?:import|export)\b/;
-
-/**
  * Syntax of each editor, which is MDX unless the editor has been given another one; see
  * {@link $getEditorSyntax}.
  * @type {WeakMap<LexicalEditor, TextEditorSyntax>}
@@ -118,7 +113,7 @@ export class MdxNode extends TextNode {
    * @returns {this} Node.
    */
   setFormat(format) {
-    return this.isEsm() || isCodeBlockSource(this.getTextContent())
+    return this.isStatement() || isCodeBlockSource(this.getTextContent())
       ? this
       : super.setFormat(format);
   }
@@ -134,11 +129,26 @@ export class MdxNode extends TextNode {
   }
 
   /**
-   * Check if the node is a block of `import` and `export` statements.
+   * Check if the node is a statement of the syntax, like a block of `import` and `export`
+   * statements in MDX.
    * @returns {boolean} Result.
    */
+  isStatement() {
+    const text = this.getTextContent();
+    const syntax = $getEditorSyntax();
+
+    return syntax.isStatement
+      ? syntax.isStatement(text)
+      : findSyntaxTokens(text, syntax).tokens[0]?.type === 'statement';
+  }
+
+  /**
+   * Check if the node is a block of `import` and `export` statements.
+   * @returns {boolean} Result.
+   * @deprecated Use `isStatement()`.
+   */
   isEsm() {
-    return ESM_REGEX.test(this.getTextContent());
+    return this.isStatement();
   }
 
   /**
@@ -161,26 +171,38 @@ export class MdxNode extends TextNode {
 }
 
 /**
- * Create a node for a piece of MDX syntax, like a tag, an expression or a block of `import` and
- * `export` statements. The node is exported as the given source, though the lines can be joined or
- * indented to fit in the block it’s in. Call this within an update of a rich text editor with the
- * `mdx` format. The node is inline, so it goes in a paragraph or another block. Statements need a
- * paragraph of their own at the top level.
- * @param {string} source Source of the syntax, which isn’t checked; see `findMdxIssue()`.
+ * Create a node for a piece of syntax, like a tag, an expression or a statement. The node is
+ * exported as the given source, though the lines can be joined or indented to fit in the block it’s
+ * in. Call this within an update of a rich text editor with the `mdx` format or a `syntax`. The
+ * node is inline, so it goes in a paragraph or another block. Statements need a paragraph of
+ * their own at the top level.
+ * @param {string} source Source of the syntax, which isn’t checked; see `findSyntaxIssue()`.
  * @returns {MdxNode} Node.
  * @example
- * $getRoot().append($createParagraphNode().append($createMdxNode("import A from './a.js'")));
+ * $getRoot().append($createParagraphNode().append($createSyntaxNode("import A from './a.js'")));
  */
-export const $createMdxNode = (source) =>
+export const $createSyntaxNode = (source) =>
   setState(new MdxNode(source).setMode('token'), rawSyntaxState, source);
 
 /**
- * Check if the given node is a piece of MDX syntax in a rich text editor with the `mdx` format. Its
- * text content is the source of the syntax.
+ * Check if the given node is a piece of syntax in a rich text editor with the `mdx` format or a
+ * `syntax`. Its text content is the source of the syntax.
  * @param {LexicalNode | null | undefined} node Node.
  * @returns {node is MdxNode} Result.
  */
-export const $isMdxNode = (node) => node instanceof MdxNode;
+export const $isSyntaxNode = (node) => node instanceof MdxNode;
+
+/**
+ * Create a node for a piece of MDX syntax; see {@link $createSyntaxNode}.
+ * @deprecated Use `$createSyntaxNode()`.
+ */
+export const $createMdxNode = $createSyntaxNode;
+
+/**
+ * Check if the given node is a piece of MDX syntax; see {@link $isSyntaxNode}.
+ * @deprecated Use `$isSyntaxNode()`.
+ */
+export const $isMdxNode = $isSyntaxNode;
 
 /**
  * Text match transformer that carries the syntax of the editor.
