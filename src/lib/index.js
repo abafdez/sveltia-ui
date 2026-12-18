@@ -90,11 +90,11 @@ export { getLineIndents } from './components/text-editor/conversion/markdown/lin
 export {
   findMdxIssue,
   findSyntaxIssue,
-} from './components/text-editor/conversion/markdown/mdx/issues.js';
+} from './components/text-editor/conversion/markdown/custom-syntax/issues.js';
 export {
   findMdxTokens,
   findSyntaxTokens,
-} from './components/text-editor/conversion/markdown/mdx/tokens.js';
+} from './components/text-editor/conversion/markdown/custom-syntax/tokens.js';
 export { mdxSyntax } from './components/text-editor/conversion/transformers/mdx-syntax.js';
 export {
   $createMdxNode,

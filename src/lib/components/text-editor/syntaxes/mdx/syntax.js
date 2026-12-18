@@ -2,7 +2,8 @@
  * The MDX syntax, the one built into the text editor.
  */
 
-import { matchAt, readTag, skipEsm, skipGroup } from './javascript.js';
+import { matchAt } from '../../conversion/markdown/syntax.js';
+import { readTag, skipEsm, skipGroup } from './javascript.js';
 
 /**
  * @import { TextEditorSyntax, TextEditorSyntaxTokenReader } from '#lib/typedefs.js';

@@ -15,7 +15,7 @@ import { createComponent } from '#lib/test-utils/mdx-component.js';
 import { $appendBlocks } from './blocks.js';
 import { convertMarkdownToLexical } from './import.js';
 import { TABLE_ROW_REGEX } from './markdown/block-structure.js';
-import { encodeMdx } from './markdown/mdx/mask.js';
+import { encodeMdx } from './markdown/custom-syntax/mask.js';
 import { exportMarkdown } from './update.js';
 
 /**

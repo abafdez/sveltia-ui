@@ -5,7 +5,7 @@
 import { MDX_SYNTAX_PLACEHOLDER } from '../../placeholder-chars.js';
 import { getLineIndents } from '../line-indents.js';
 import { LIST_MARKER, MARKER_END, PARAGRAPH_INTERRUPTER } from '../syntax.js';
-import { mdxSyntax } from './syntax.js';
+import { mdxSyntax } from '../../../syntaxes/mdx/syntax.js';
 import { findSyntaxTokens } from './tokens.js';
 
 /**

@@ -20,7 +20,10 @@ import {
   TextNode,
 } from 'lexical';
 
-import { isCodeBlockSource, isSingleLineSource } from '../conversion/markdown/mdx/source.js';
+import {
+  isCodeBlockSource,
+  isSingleLineSource,
+} from '../conversion/markdown/custom-syntax/source.js';
 import { $isMdxNode as isMdxNode, MdxNode, runShortcut } from '../conversion/transformers/mdx.js';
 import { mergeUnregisters } from '../utils.js';
 

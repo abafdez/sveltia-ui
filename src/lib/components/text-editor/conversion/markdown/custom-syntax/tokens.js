@@ -8,10 +8,10 @@ import {
   AUTOLINK_REGEX,
   LIST_MARKER,
   MARKER_END,
+  matchAt,
   THEMATIC_BREAK,
 } from '../syntax.js';
-import { matchAt } from './javascript.js';
-import { mdxSyntax } from './syntax.js';
+import { mdxSyntax } from '../../../syntaxes/mdx/syntax.js';
 
 /**
  * @import { TextEditorSyntax, TextEditorSyntaxToken } from '#lib/typedefs.js';

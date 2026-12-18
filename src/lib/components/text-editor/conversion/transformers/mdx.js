@@ -5,10 +5,10 @@
 
 import { $getEditor as getEditor, $setState as setState, TextNode } from 'lexical';
 
-import { decodeMdx, encodeMdx, MASKED_MDX_REGEX } from '../markdown/mdx/mask.js';
-import { isCodeBlockSource } from '../markdown/mdx/source.js';
-import { mdxSyntax } from '../markdown/mdx/syntax.js';
-import { findSyntaxTokens } from '../markdown/mdx/tokens.js';
+import { decodeMdx, encodeMdx, MASKED_MDX_REGEX } from '../markdown/custom-syntax/mask.js';
+import { isCodeBlockSource } from '../markdown/custom-syntax/source.js';
+import { mdxSyntax } from '../../syntaxes/mdx/syntax.js';
+import { findSyntaxTokens } from '../markdown/custom-syntax/tokens.js';
 import { CODE_TAB_PLACEHOLDER } from '../placeholder-chars.js';
 import { rawSyntaxState } from './raw-syntax.js';
 

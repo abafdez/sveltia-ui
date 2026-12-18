@@ -3,14 +3,14 @@
  * them.
  */
 
-import { GLOBAL_MASKED_MDX_REGEX, unmaskMdx } from '../markdown/mdx/mask.js';
+import { GLOBAL_MASKED_MDX_REGEX, unmaskMdx } from '../markdown/custom-syntax/mask.js';
 import {
   getImportedLines,
   getOriginalLines,
   isConvertedLine,
   unmaskImportedLine,
-} from '../markdown/mdx/source-lines.js';
-import { isSingleLineSource } from '../markdown/mdx/source.js';
+} from '../markdown/custom-syntax/source-lines.js';
+import { isSingleLineSource } from '../markdown/custom-syntax/source.js';
 import { CODE_TAB_PLACEHOLDER, INFO_BACKTICK } from '../placeholder-chars.js';
 import { $createMdxNode as createMdxNode } from './mdx.js';
 import { fitInlineSource } from './mdx-escape.js';
@@ -22,7 +22,7 @@ import { fitInlineSource } from './mdx-escape.js';
  * Transformer,
  * } from '@lexical/markdown';
  * @import { LexicalNode } from 'lexical';
- * @import { UnmaskedLines } from '../markdown/mdx/source-lines.js';
+ * @import { UnmaskedLines } from '../markdown/custom-syntax/source-lines.js';
  */
 
 /**

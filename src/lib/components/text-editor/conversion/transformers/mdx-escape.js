@@ -11,7 +11,11 @@ import {
 import { $isListItemNode as isListItemNode, $isListNode as isListNode } from '@lexical/list';
 
 import { getLineIndents } from '../markdown/line-indents.js';
-import { fitMdxSource, isCodeBlockSource, removeCodeIndent } from '../markdown/mdx/source.js';
+import {
+  fitMdxSource,
+  isCodeBlockSource,
+  removeCodeIndent,
+} from '../markdown/custom-syntax/source.js';
 import { removeImportPlaceholders } from '../markdown/placeholders.js';
 import { LIST_MARKER, MARKER_END } from '../markdown/syntax.js';
 import {

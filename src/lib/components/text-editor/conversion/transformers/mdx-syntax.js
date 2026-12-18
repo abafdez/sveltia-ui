@@ -3,7 +3,7 @@
  * escape text that looks like them.
  */
 
-import { mdxSyntax as mdxTokenSyntax } from '../markdown/mdx/syntax.js';
+import { mdxSyntax as mdxTokenSyntax } from '../../syntaxes/mdx/syntax.js';
 import { escapeMdxText, needsMdxEscape } from './mdx-escape.js';
 
 /**

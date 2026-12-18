@@ -28,8 +28,8 @@ import {
   removeImportPlaceholders,
 } from './markdown/index.js';
 import { findCodeBlocks, parseOpeningFence } from './markdown/code-blocks.js';
-import { maskMdx } from './markdown/mdx/mask.js';
-import { getSourceLines, withSourceLines } from './markdown/mdx/source-lines.js';
+import { maskMdx } from './markdown/custom-syntax/mask.js';
+import { getSourceLines, withSourceLines } from './markdown/custom-syntax/source-lines.js';
 import { neutralizePlaceholders } from './placeholder-chars.js';
 import { loadCodeHighlighter } from '../shiki/preload.js';
 import { CODE } from './transformers/code.js';
@@ -40,7 +40,7 @@ import { exportMarkdown } from './update.js';
 /**
  * @import { LexicalEditor, LexicalNode } from 'lexical';
  * @import { Transformer } from '@lexical/markdown';
- * @import { SourceLine } from './markdown/mdx/source-lines.js';
+ * @import { SourceLine } from './markdown/custom-syntax/source-lines.js';
  */
 
 /**

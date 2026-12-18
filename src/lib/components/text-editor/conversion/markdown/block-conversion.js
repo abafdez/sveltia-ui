@@ -11,7 +11,7 @@ import {
   mapOutsideCodeBlocks,
   parseOpeningFence,
 } from './code-blocks.js';
-import { isMdxLine } from './mdx/mask.js';
+import { isMdxLine } from './custom-syntax/mask.js';
 import { DEFINITION_DESTINATION, DEFINITION_LABEL } from './syntax.js';
 
 /**

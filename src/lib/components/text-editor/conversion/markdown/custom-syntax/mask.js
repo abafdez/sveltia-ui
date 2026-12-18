@@ -7,7 +7,7 @@ import { findCodeBlocks, getCodeBlocks, splitLines } from '../code-blocks.js';
 import { getLineIndents, LIST_ITEM_REGEX } from '../line-indents.js';
 import { SETEXT_UNDERLINE_REGEX, TABLE_ROW_REGEX } from '../block-structure.js';
 import { joinSourceLines } from './source.js';
-import { mdxSyntax } from './syntax.js';
+import { mdxSyntax } from '../../../syntaxes/mdx/syntax.js';
 import {
   findSyntaxTokens,
   findQuotedCodeBlocks,

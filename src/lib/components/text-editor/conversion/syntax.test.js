@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { createEditor, disposeEditors } from '#lib/test-utils/html-editor.js';
 import { liquidSyntax } from '#lib/test-utils/liquid-syntax.js';
-import { findSyntaxTokens } from './markdown/mdx/tokens.js';
+import { findSyntaxTokens } from './markdown/custom-syntax/tokens.js';
 import { convertMarkdownToLexical } from './import.js';
 import { $isSyntaxNode as isSyntaxNode } from './transformers/mdx.js';
 import { exportMarkdown } from './update.js';

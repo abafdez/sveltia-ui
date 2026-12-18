@@ -28,8 +28,8 @@ import {
   pick,
 } from '#lib/test-utils/mdx.js';
 import { convertMarkdownToLexical } from './import.js';
-import { findMdxIssue } from './markdown/mdx/issues.js';
-import { findSyntaxTokens } from './markdown/mdx/tokens.js';
+import { findMdxIssue } from './markdown/custom-syntax/issues.js';
+import { findSyntaxTokens } from './markdown/custom-syntax/tokens.js';
 import { exportMarkdown } from './update.js';
 
 /**

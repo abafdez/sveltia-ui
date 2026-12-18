@@ -15,7 +15,7 @@ import {
 import { findHtmlBlockLines, findLinkDefinitionLines } from './block-structure.js';
 import { mapLinesOutsideCodeBlocks, mapOutsideCodeBlocks } from './code-blocks.js';
 import { findCodeSpans, mapCodeSpans } from './code-spans.js';
-import { unmaskMdx } from './mdx/mask.js';
+import { unmaskMdx } from './custom-syntax/mask.js';
 import { countBackslashesBefore, INLINE_HTML_REGEX } from './syntax.js';
 
 /**
