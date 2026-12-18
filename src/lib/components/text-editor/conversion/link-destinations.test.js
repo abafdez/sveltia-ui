@@ -7,7 +7,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createEditor, disposeEditors } from '#lib/test-utils/html-editor.js';
 import { liquidLinksSyntax, liquidSyntax } from '#lib/test-utils/liquid-syntax.js';
 import { findSyntaxIssue } from './markdown/custom-syntax/issues.js';
-import { findSyntaxTokens } from './markdown/custom-syntax/tokens.js';
+import {
+  findDestinationTokens,
+  findSyntaxTokens,
+  replaceDestinationTokens,
+} from './markdown/custom-syntax/tokens.js';
 import { convertMarkdownToLexical } from './import.js';
 import { exportMarkdown } from './update.js';
 
@@ -221,5 +225,31 @@ describe('the destination of a link in a syntax that reads it', () => {
     });
 
     expect(getMarkdown()).toBe('a [b]({{ c }}) \\{\\{ d }} \\{% e %}');
+  });
+
+  it('is not unwrapped for what looks like a scheme in the syntax, but is for a real one', async () => {
+    const markdown = '[a]({{ "b&c" }}) [d]({% ref "e\\f" %})';
+    const { getMarkdown } = await openEditor(markdown);
+
+    expect(getMarkdown()).toBe(markdown);
+
+    const unsafe = await openEditor('[a](javascript:{{ b }}) [c](&#106;avascript:{{ d }}) [e](f)');
+
+    expect(unsafe.getMarkdown()).toBe('a c [e](f)');
+  });
+});
+
+describe('the tokens in the URL of a link', () => {
+  it('are found in a URL written as in the Markdown', () => {
+    expect(findDestinationTokens('{{ a }}/b/{% c %}', liquidLinksSyntax)).toHaveLength(2);
+    expect(findDestinationTokens('<{{ a b }}>', liquidLinksSyntax)).toHaveLength(1);
+    expect(findDestinationTokens('a b {{ c }}', liquidLinksSyntax)).toEqual([]);
+    expect(findDestinationTokens('{{ a }}', liquidSyntax)).toEqual([]);
+  });
+
+  it('are replaced, to check what is left', () => {
+    expect(replaceDestinationTokens('{{ a }}/b/{% c d %}', liquidLinksSyntax)).toBe('x/b/x');
+    expect(replaceDestinationTokens('{{ a }}', liquidSyntax)).toBe('{{ a }}');
+    expect(replaceDestinationTokens('/b/', liquidLinksSyntax)).toBe('/b/');
   });
 });

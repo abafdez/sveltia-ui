@@ -26,6 +26,8 @@ import {
   $isTextNode as isTextNode,
   PASTE_COMMAND,
 } from 'lexical';
+import { replaceDestinationTokens } from '../conversion/markdown/custom-syntax/tokens.js';
+import { $getEditorSyntax as getEditorSyntax } from '../conversion/transformers/syntax-node.js';
 import { mergeUnregisters } from '../utils.js';
 
 /**
@@ -98,7 +100,11 @@ export const registerLinkCommands = (editor) =>
     // command below. Unwrap a link with an unsafe URL, keeping its text, so the URL never reaches
     // the Markdown or HTML value
     editor.registerNodeTransform(LinkNode, (node) => {
-      if (!isSafeLinkURL(node.getURL())) {
+      const url = node.getURL();
+      const syntax = getEditorSyntax();
+
+      // The syntax in a destination, like `{{< ref "a&b.md" >}}`, is the site’s own, not a scheme
+      if (!isSafeLinkURL(syntax ? replaceDestinationTokens(url, syntax) : url)) {
         unwrapNode(node);
       }
     }),

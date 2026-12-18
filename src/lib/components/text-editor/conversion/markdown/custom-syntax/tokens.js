@@ -333,6 +333,20 @@ export const findDestinationTokens = (url, syntax) => {
 };
 
 /**
+ * Replace the tokens in the given URL of a link, which are kept as written, with a letter, so what
+ * is left can be checked as a URL, like its scheme.
+ * @param {string} url URL.
+ * @param {TextEditorSyntax} syntax Syntax.
+ * @returns {string} URL without the tokens, or the same URL if it has none.
+ */
+export const replaceDestinationTokens = (url, syntax) =>
+  findDestinationTokens(url, syntax).reduceRight(
+    // The tokens are found in the text with the bracket and the parenthesis before the URL
+    (result, { start, end }) => `${result.slice(0, start - 2)}x${result.slice(end - 2)}`,
+    url,
+  );
+
+/**
  * Get the index of the first character of each line.
  * @param {string[]} lines Lines.
  * @returns {number[]} Indexes.
