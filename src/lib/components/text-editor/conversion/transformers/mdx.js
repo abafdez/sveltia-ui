@@ -3,10 +3,11 @@
  * removed as a whole, but not edited, and is exported as it was.
  */
 
-import { $setState as setState, TextNode } from 'lexical';
+import { $getEditor as getEditor, $setState as setState, TextNode } from 'lexical';
 
 import { decodeMdx, encodeMdx, MASKED_MDX_REGEX } from '../markdown/mdx/mask.js';
 import { isCodeBlockSource } from '../markdown/mdx/source.js';
+import { mdxSyntax } from '../markdown/mdx/syntax.js';
 import { findSyntaxTokens } from '../markdown/mdx/tokens.js';
 import { CODE_TAB_PLACEHOLDER } from '../placeholder-chars.js';
 import { rawSyntaxState } from './raw-syntax.js';
@@ -14,18 +15,34 @@ import { rawSyntaxState } from './raw-syntax.js';
 /**
  * @import { EditorConfig, ElementNode, LexicalEditor, LexicalNode, TextFormatType } from 'lexical';
  * @import { TextMatchTransformer, Transformer } from '@lexical/markdown';
+ * @import { TextEditorSyntax } from '#lib/typedefs.js';
  */
 
 /**
  * Regular expression to match the start of a block of `import` and `export` statements.
  */
 const ESM_REGEX = /^(?:import|export)\b/;
+
+/**
+ * Syntax of each editor, which is MDX unless the editor has been given another one; see
+ * {@link $getEditorSyntax}.
+ * @type {WeakMap<LexicalEditor, TextEditorSyntax>}
+ */
+export const editorSyntaxes = new WeakMap();
+
 /**
  * Cache for {@link MdxNode.getTagKind}, as the kind is checked again for each change in the text
  * around the tag. A changed node is a new object.
  * @type {WeakMap<LexicalNode, 'open' | 'close' | undefined>}
  */
 const tagKindCache = new WeakMap();
+/**
+ * Get the syntax of the editor that’s being read or updated. Call this within a read or an update
+ * of the editor. Any other editor, or none, has MDX, which is what `$createMdxNode()` has always
+ * used.
+ * @returns {TextEditorSyntax} Syntax.
+ */
+const $getEditorSyntax = () => editorSyntaxes.get(getEditor()) ?? mdxSyntax;
 /**
  * Whether a Markdown shortcut is running; see {@link runShortcut}.
  */
@@ -133,7 +150,7 @@ export class MdxNode extends TextNode {
 
     if (!tagKindCache.has(node)) {
       const text = node.getTextContent();
-      const { kind, end } = findSyntaxTokens(text).tokens[0] ?? {};
+      const { kind, end } = findSyntaxTokens(text, $getEditorSyntax()).tokens[0] ?? {};
 
       // A whole element can be a piece of syntax as well; see `maskMdx()`
       tagKindCache.set(node, kind !== 'self-closing' && end === text.length ? kind : undefined);
@@ -166,11 +183,19 @@ export const $createMdxNode = (source) =>
 export const $isMdxNode = (node) => node instanceof MdxNode;
 
 /**
- * Import-only transformer that creates a node for each piece of MDX syntax replaced with
- * `maskMdx()`.
- * @type {TextMatchTransformer}
+ * Text match transformer that carries the syntax of the editor.
+ * @typedef {TextMatchTransformer & { syntax: TextEditorSyntax }} SyntaxTransformer
  */
-export const MDX = {
+
+/**
+ * Create the import-only transformer that creates a node for each piece of syntax replaced with
+ * `maskMdx()`. It also tells the other transformers that the editor has the syntax; see
+ * {@link getTransformerSyntax}.
+ * @param {TextEditorSyntax} syntax Syntax.
+ * @returns {SyntaxTransformer} Transformer.
+ */
+export const createSyntaxTransformer = (syntax) => ({
+  syntax,
   dependencies: [MdxNode],
   /**
    * Leave the export to `MDX_SYNTAX_ESCAPE`.
@@ -193,7 +218,7 @@ export const MDX = {
     node.replace($createMdxNode(source).setFormat(node.getFormat()));
   },
   type: 'text-match',
-};
+});
 
 /**
  * Export-only transformer that keeps the MDX syntax in a table cell encoded, as the text of a cell
@@ -220,12 +245,13 @@ export const MDX_TABLE_CELL = {
 };
 
 /**
- * Check if the given transformers are for MDX. The transformer is found by its regular expression;
- * see `prepareMarkdown()`.
+ * Get the syntax of the editor the given transformers are for, which is the one of the transformer
+ * created with {@link createSyntaxTransformer}. The transformer is found by its property, which the
+ * other transformers don’t have; see `prepareMarkdown()`.
  * @param {Transformer[]} transformers Transformers.
- * @returns {boolean} Result.
+ * @returns {TextEditorSyntax | undefined} Syntax, or `undefined` if the editor has none.
  */
-export const hasMdxTransformer = (transformers) =>
-  transformers.some(
-    (transformer) => 'importRegExp' in transformer && transformer.importRegExp === MASKED_MDX_REGEX,
-  );
+export const getTransformerSyntax = (transformers) =>
+  /** @type {SyntaxTransformer | undefined} */ (
+    transformers.find((transformer) => 'syntax' in transformer && transformer.syntax)
+  )?.syntax;

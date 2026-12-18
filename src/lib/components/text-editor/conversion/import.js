@@ -33,7 +33,7 @@ import { getSourceLines, withSourceLines } from './markdown/mdx/source-lines.js'
 import { neutralizePlaceholders } from './placeholder-chars.js';
 import { loadCodeHighlighter } from '../shiki/preload.js';
 import { CODE } from './transformers/code.js';
-import { hasMdxTransformer } from './transformers/mdx.js';
+import { getTransformerSyntax } from './transformers/mdx.js';
 import { getImportedRawSyntax } from './transformers/raw-syntax.js';
 import { exportMarkdown } from './update.js';
 
@@ -127,16 +127,16 @@ export const prepareMarkdown = (value, enabledTransformers) => {
     (transformer) => 'regExp' in transformer && transformer.regExp === HEADING.regExp,
   );
 
-  const isMdx = hasMdxTransformer(enabledTransformers);
+  const syntax = getTransformerSyntax(enabledTransformers);
   const safeValue = hideTagsInLinks(neutralizePlaceholders(value));
   // The MDX syntax is hidden from all the other steps
-  const source = isMdx ? maskMdx(safeValue) : safeValue;
+  const source = syntax ? maskMdx(safeValue, syntax) : safeValue;
   const markdown = convertBlockSyntax(source, { hasCodeBlocks, hasHeadings });
 
   return {
     markdown,
     languages: getCodeBlockLanguages(markdown),
-    sourceLines: isMdx ? getSourceLines(source, markdown) : [],
+    sourceLines: syntax ? getSourceLines(source, markdown) : [],
   };
 };
 
@@ -179,7 +179,7 @@ export const $importMarkdown = (
   // The text of raw HTML and raw syntax is restored as well. The lines of an HTML block have a
   // placeholder. Other raw syntax, like an autolink or a definition label, only differs from its
   // text if Lexical has decoded an escape or a character reference in it
-  if (hasPlaceholders || /[\\&]/.test(preparedValue) || hasMdxTransformer(enabledTransformers)) {
+  if (hasPlaceholders || /[\\&]/.test(preparedValue) || getTransformerSyntax(enabledTransformers)) {
     removePlaceholders(nodes);
   }
 

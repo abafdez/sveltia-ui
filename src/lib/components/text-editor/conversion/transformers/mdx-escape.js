@@ -22,7 +22,7 @@ import {
 } from './block-escape.js';
 import { getComponentFormat } from './component-format.js';
 import { getNodesBeforeOnLine } from './line-nodes.js';
-import { hasMdxTransformer, $isMdxNode as isMdxNode } from './mdx.js';
+import { getTransformerSyntax, $isMdxNode as isMdxNode } from './mdx.js';
 import { getImportedRawSyntax, getRawSyntax } from './raw-syntax.js';
 
 /**
@@ -320,4 +320,4 @@ const MDX_SYNTAX_ESCAPE = createSyntaxEscape({
  * @returns {TextMatchTransformer} Transformer.
  */
 export const getSyntaxEscape = (transformers) =>
-  hasMdxTransformer(transformers) ? MDX_SYNTAX_ESCAPE : BLOCK_SYNTAX_ESCAPE;
+  getTransformerSyntax(transformers) ? MDX_SYNTAX_ESCAPE : BLOCK_SYNTAX_ESCAPE;

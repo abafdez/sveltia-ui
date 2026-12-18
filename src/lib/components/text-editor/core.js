@@ -16,7 +16,7 @@ import { registerCodeHighlighting, shikiTokenizer } from './shiki/highlighter.js
 import { getCodeTheme, observeCodeTheme } from './shiki/theme.js';
 import { CODE } from './conversion/transformers/code.js';
 import { HR } from './conversion/transformers/hr.js';
-import { MDX, MdxNode } from './conversion/transformers/mdx.js';
+import { createSyntaxTransformer, editorSyntaxes, MdxNode } from './conversion/transformers/mdx.js';
 import { keepComponentFormat } from './conversion/transformers/component-format.js';
 import { getFormatExportNode } from './conversion/transformers/inline-code.js';
 import { matchMdxSource } from './conversion/transformers/mdx-components.js';
@@ -93,6 +93,7 @@ const createEditorExtension = ({
   components,
   isCodeEditor,
   format,
+  syntax,
   hasCodeBlock,
   hasTable,
   hasHorizontalRule,
@@ -129,7 +130,7 @@ const createEditorExtension = ({
       ...components.map(({ node }) => node),
       ...pickForButtons(NODE_MAP, enabledButtons),
       ...(isCodeEditor ? [CodeNode, CodeHighlightNode] : []),
-      ...(format === 'mdx' ? [MdxNode] : []),
+      ...(syntax ? [MdxNode] : []),
       // We haven’t implemented buttons for horizontal rules and tables yet, but we still want to
       // support them in Markdown, so always include them in the node list, unless the editor is
       // limited to a single line
@@ -156,21 +157,19 @@ const getEnabledTransformers = ({
   enabledButtons,
   components,
   isCodeEditor,
-  format,
+  syntax,
   hasBlockSyntax,
 }) => {
-  const isMdx = format === 'mdx';
-
   const componentTransformers = components
     .map(({ transformer }) => removePlaceholdersFromMatch(transformer))
-    .map((transformer) => (isMdx ? matchMdxSource(transformer) : transformer))
+    .map((transformer) => (syntax ? matchMdxSource(transformer) : transformer))
     .map((transformer) => keepComponentFormat(transformer, getFormatExportNode));
 
-  const mdxTransformers = isMdx ? [MDX] : [];
+  const syntaxTransformers = syntax ? [createSyntaxTransformer(syntax)] : [];
 
   return [
     ...componentTransformers,
-    ...mdxTransformers,
+    ...syntaxTransformers,
     // Raw HTML comes before the editor’s own syntax, so a line of an HTML block that starts like a
     // link, for example, is still raw HTML. Only an editor component takes precedence
     ...(isCodeEditor ? [] : [RAW_HTML]),
@@ -185,7 +184,7 @@ const getEnabledTransformers = ({
           // transformer can be used there
           createTableTransformer(
             /** @type {TextMatchTransformer[]} */ (
-              [...componentTransformers, ...mdxTransformers].filter(
+              [...componentTransformers, ...syntaxTransformers].filter(
                 ({ type }) => type === 'text-match',
               )
             ),
@@ -214,6 +213,7 @@ const registerEditorListeners = (
     isCodeEditor,
     defaultLanguage,
     format,
+    syntax,
     multiline,
     hasCodeBlock,
     hasTable,
@@ -238,10 +238,7 @@ const registerEditorListeners = (
     isCodeEditor ? registerCodeEditorCommands(editor, defaultLanguage) : undefined,
     multiline || isCodeEditor ? undefined : registerSingleLine(editor),
     useMarkdownShortcuts
-      ? (format === 'mdx' ? registerMdxShortcuts : registerMarkdownShortcuts)(
-          editor,
-          enabledTransformers,
-        )
+      ? (syntax ? registerMdxShortcuts : registerMarkdownShortcuts)(editor, enabledTransformers)
       : undefined,
     hasCodeBlock
       ? registerCodeHighlighting(editor, {
@@ -263,7 +260,7 @@ const registerEditorListeners = (
           }
         })
       : undefined,
-    format === 'mdx' ? registerMdxEditing(editor, { multiline }) : undefined,
+    syntax ? registerMdxEditing(editor, { multiline }) : undefined,
     registerListCommands(editor, enabledButtons),
     isCodeEditor ? undefined : registerGuards(editor, { format, enabledButtons }),
   );
@@ -294,6 +291,11 @@ export const initEditor = (config, { onExport = () => {} } = {}) => {
 
   // Let the HTML import tell the elements the components import
   editorComponents.set(editor, setup.components);
+
+  // Let the syntax nodes read tags the way the editor does
+  if (setup.syntax) {
+    editorSyntaxes.set(editor, setup.syntax);
+  }
 
   const { flush, unregister } = registerEditorListeners(
     editor,

@@ -67,6 +67,7 @@ const readToken = (text, start, { isBlockStart }) => {
  */
 export const mdxSyntax = {
   name: 'mdx',
+  label: 'MDX',
   startCharacters: '<{',
   readToken,
 };

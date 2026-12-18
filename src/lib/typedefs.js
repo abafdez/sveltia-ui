@@ -444,6 +444,7 @@
  * Syntax of a template language, like MDX, that the text editor keeps intact.
  * @typedef {object} TextEditorSyntax
  * @property {string} name Name of the syntax, like `mdx`.
+ * @property {string} [label] Name to show in messages, like `MDX`. Default: the `name`.
  * @property {string} startCharacters Characters a token can start with, like `<{`. Statements are
  * also read at the start of each block, whatever its first character.
  * @property {TextEditorSyntaxTokenReader} readToken Function to read the token at the given index.

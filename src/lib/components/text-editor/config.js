@@ -2,6 +2,7 @@
  * The editor configuration: its defaults, and the features derived from it.
  */
 
+import { mdxSyntax } from './conversion/markdown/mdx/syntax.js';
 import { limitToSingleLine } from './editing/single-line.js';
 
 /**
@@ -9,6 +10,7 @@ import { limitToSingleLine } from './editing/single-line.js';
  * TextEditorComponent,
  * TextEditorConfig,
  * TextEditorNodeType,
+ * TextEditorSyntax,
  * TextEditorValueFormat,
  * } from '#lib/typedefs.js';
  */
@@ -32,6 +34,7 @@ import { limitToSingleLine } from './editing/single-line.js';
  * @property {boolean} isCodeEditor Whether the editor is a code editor.
  * @property {string} defaultLanguage Default code block language.
  * @property {TextEditorValueFormat} format Value format.
+ * @property {TextEditorSyntax | undefined} syntax Syntax to keep intact: MDX for the `mdx` format.
  * @property {boolean} multiline Whether the editor accepts multiple lines.
  * @property {boolean} hasCodeBlock Whether to support code blocks.
  * @property {boolean} hasTable Whether to support table editing.
@@ -99,6 +102,7 @@ export const getEditorSetup = (config) => {
     isCodeEditor,
     defaultLanguage,
     format,
+    syntax: format === 'mdx' ? mdxSyntax : undefined,
     multiline,
     hasCodeBlock: enabledButtons.includes('code-block') || isCodeEditor,
     hasTable: enabledButtons.includes('table') && !isCodeEditor,

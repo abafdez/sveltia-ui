@@ -30,7 +30,7 @@ import { mapCodeSpans } from '../markdown/code-spans.js';
 import { UNESCAPED_LOOKBEHIND } from '../markdown/syntax.js';
 import { getSyntaxEscape } from './mdx-escape.js';
 import { encodeMdx, unmaskMdxInTableCell } from '../markdown/mdx/mask.js';
-import { hasMdxTransformer, MDX_TABLE_CELL } from './mdx.js';
+import { getTransformerSyntax, MDX_TABLE_CELL } from './mdx.js';
 import { WHITESPACE_INLINE_CODE } from './inline-code.js';
 import { LINK } from './link.js';
 import { RAW_HTML, RAW_SYNTAX } from './raw-syntax.js';
@@ -380,7 +380,7 @@ export const createTableTransformer = (cellTransformers = []) => {
 
   /** @type {Transformer[]} */
   const exportTransformers = [
-    ...(hasMdxTransformer(cellTransformers)
+    ...(getTransformerSyntax(cellTransformers)
       ? [MDX_TABLE_CELL, ...cellTransformers.map(encodeExport)]
       : []),
     ...transformers,
