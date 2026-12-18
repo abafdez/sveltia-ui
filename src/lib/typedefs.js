@@ -464,9 +464,10 @@
 
 /**
  * Value of an attribute of a tag: what a literal of the syntax stands for, like `"a"`, `{1}`,
- * `{true}`, `{["a"]}` or `{{ a: 1 }}` in MDX.
- * @typedef {string | number | boolean | null | TextEditorSyntaxValue[] |
- * { [key: string]: TextEditorSyntaxValue }} TextEditorSyntaxValue
+ * `{true}`, `{["a"]}` or `{{ a: 1 }}` in MDX. An array or an object holds values of the same kinds,
+ * typed `unknown`, as the type alias of a `@typedef` can’t refer to itself.
+ * @typedef {string | number | boolean | null | unknown[] | { [key: string]: unknown }}
+ * TextEditorSyntaxValue
  */
 
 /**
