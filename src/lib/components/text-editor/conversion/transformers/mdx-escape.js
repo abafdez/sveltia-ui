@@ -151,7 +151,9 @@ const escapeEsmKeyword = (node, markdown) =>
  * @param {string} markdown Markdown exported from the node with its format.
  * @returns {string} Escaped Markdown.
  */
-const escapeMdxText = (node, markdown) => escapeEsmKeyword(node, escapeMdxSyntax(node, markdown));
+export const escapeMdxText = (node, markdown) =>
+  escapeEsmKeyword(node, escapeMdxSyntax(node, markdown));
+
 /**
  * Regular expression to match the marker of a blockquote or a list item at the start of a line.
  */
@@ -280,13 +282,20 @@ export const fitInlineSource = (node, source) => {
 };
 
 /**
- * Get the source of raw syntax to be exported in MDX. MDX syntax is fitted in the block it’s in,
- * while the text of any other raw syntax is escaped once it’s been edited.
- * @param {TextNode} node Text node.
- * @param {string} rawSyntax Raw syntax; see `getRawSyntax()`.
- * @returns {string} Source.
+ * Check if the given text has anything to be escaped in MDX. A `<` is always checked.
+ * @param {string} text Text.
+ * @returns {boolean} Result.
  */
-const fitRawSyntax = (node, rawSyntax) => {
+export const needsMdxEscape = (text) => /[{}]/.test(text) || ESM_KEYWORD_START_REGEX.test(text);
+
+/**
+ * Create a function to get the source of raw syntax to be exported. Syntax is fitted in the block
+ * it’s in, while the text of any other raw syntax is escaped once it’s been edited.
+ * @param {(node: TextNode, markdown: string) => string} escapeText Function to escape text.
+ * @returns {(node: TextNode, rawSyntax: string) => string} Function that takes the text node and
+ * the raw syntax; see `getRawSyntax()`.
+ */
+const createFitRawSyntax = (escapeText) => (node, rawSyntax) => {
   if (isMdxNode(node)) {
     return fitInlineSource(node, rawSyntax);
   }
@@ -295,29 +304,59 @@ const fitRawSyntax = (node, rawSyntax) => {
 
   return rawSyntax === removeImportPlaceholders(importedSyntax)
     ? rawSyntax
-    : escapeMdxText(node, rawSyntax);
+    : escapeText(node, rawSyntax);
 };
 
 /**
- * Version of `BLOCK_SYNTAX_ESCAPE` for MDX, where text that looks like an expression, a tag or a
- * statement is escaped as well.
+ * Escape the given Markdown with a backslash before each of the given characters, unless it’s
+ * already escaped.
+ * @param {string} markdown Markdown exported from a text node with its format.
+ * @param {string} characters Characters to escape.
+ * @returns {string} Escaped Markdown.
  */
-const MDX_SYNTAX_ESCAPE = createSyntaxEscape({
-  /**
-   * Check if the given text has anything to be escaped. A `<` is always checked.
-   * @param {string} text Text.
-   * @returns {boolean} Result.
-   */
-  needsEscape: (text) => /[{}]/.test(text) || ESM_KEYWORD_START_REGEX.test(text),
-  escapeText: escapeMdxText,
-  fitRawSyntax,
-  hasHtml: false,
-});
+const escapeCharacters = (markdown, characters) =>
+  markdown.replace(
+    new RegExp(`\\\\[^]|[${characters.replace(/[\\\]^-]/g, '\\$&')}]`, 'g'),
+    (match) => (match.length > 1 ? match : `\\${match}`),
+  );
 
 /**
- * Get the transformer that goes with the given ones.
+ * Get the transformer that goes with the given ones: the one for the syntax of the editor, if any,
+ * where text that looks like the syntax is escaped as well, or the one for Markdown.
  * @param {Transformer[]} transformers Transformers.
  * @returns {TextMatchTransformer} Transformer.
  */
-export const getSyntaxEscape = (transformers) =>
-  getTransformerSyntax(transformers) ? MDX_SYNTAX_ESCAPE : BLOCK_SYNTAX_ESCAPE;
+export const getSyntaxEscape = (transformers) => {
+  const syntax = getTransformerSyntax(transformers);
+
+  if (!syntax) {
+    return BLOCK_SYNTAX_ESCAPE;
+  }
+
+  const { escapeCharacters: characters = '', needsEscape, escape, hasHtml = true } = syntax;
+
+  /**
+   * Escape the text of the given node.
+   * @param {TextNode} node Text node.
+   * @param {string} markdown Markdown exported from the node with its format.
+   * @returns {string} Escaped Markdown.
+   */
+  const escapeText = (node, markdown) => {
+    const escaped = characters ? escapeCharacters(markdown, characters) : markdown;
+
+    return escape ? escape(escaped, node) : escaped;
+  };
+
+  return createSyntaxEscape({
+    /**
+     * Check if the given text has anything to be escaped. A `<` is always checked.
+     * @param {string} text Text.
+     * @returns {boolean} Result.
+     */
+    needsEscape: (text) =>
+      !!needsEscape?.(text) || [...characters].some((character) => text.includes(character)),
+    escapeText,
+    fitRawSyntax: createFitRawSyntax(escapeText),
+    hasHtml,
+  });
+};

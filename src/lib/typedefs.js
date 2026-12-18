@@ -1,7 +1,7 @@
 /**
  * @import { Snippet } from 'svelte';
  * @import { Transformer } from '@lexical/markdown';
- * @import { LexicalEditor, LexicalNode, RangeSelection } from 'lexical';
+ * @import { LexicalEditor, LexicalNode, RangeSelection, TextNode } from 'lexical';
  */
 
 /**
@@ -441,6 +441,15 @@
  */
 
 /**
+ * Function to escape the prose that would be read as syntax.
+ * @callback TextEditorSyntaxEscape
+ * @param {string} markdown Markdown exported from the text node with its format, in which every
+ * backslash starts an escape.
+ * @param {TextNode} node Text node.
+ * @returns {string} Escaped Markdown.
+ */
+
+/**
  * Syntax of a template language, like MDX, that the text editor keeps intact.
  * @typedef {object} TextEditorSyntax
  * @property {string} name Name of the syntax, like `mdx`.
@@ -448,6 +457,14 @@
  * @property {string} startCharacters Characters a token can start with, like `<{`. Statements are
  * also read at the start of each block, whatever its first character.
  * @property {TextEditorSyntaxTokenReader} readToken Function to read the token at the given index.
+ * @property {string} [escapeCharacters] Characters that start syntax, which are escaped with a
+ * backslash where they are text, like `{`.
+ * @property {(text: string) => boolean} [needsEscape] Function to check if a text has anything
+ * `escape` would escape, which the characters in `escapeCharacters` always do.
+ * @property {TextEditorSyntaxEscape} [escape] Function to escape what `escapeCharacters` can’t, for
+ * example with a character reference, after the characters have been escaped.
+ * @property {boolean} [hasHtml] Whether the Markdown has HTML blocks besides the syntax, so a `<`
+ * may start one. Default: `true`.
  */
 
 /**
@@ -508,6 +525,8 @@
  * destinations to suggest for what the user has typed in the URL field of a link.
  * @property {string} [defaultLanguage] Default language for the code editor.
  * @property {TextEditorValueFormat} [format] Format of the value. Default: `markdown`.
+ * @property {TextEditorSyntax} [syntax] Syntax to keep intact in the `markdown` format; see
+ * `TextEditorSyntax`. Ignored with the other formats.
  * @property {boolean} [multiline] Whether the content can span multiple paragraphs and lines. With
  * `false`, it’s kept in a single paragraph without line breaks. Default: `true`.
  */

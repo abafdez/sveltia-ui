@@ -28,6 +28,7 @@
    * TextEditorComponent,
    * TextEditorMode,
    * TextEditorNodeType,
+   * TextEditorSyntax,
    * TextEditorValueFormat,
    * WidgetStateProps,
    * } from '#lib/typedefs.js';
@@ -48,6 +49,9 @@
    * implement `importDOM` and `exportDOM` for their nodes. HTML with an element the editor cannot
    * handle, like `<img>`, can only be edited in the plain text mode. Attributes not used by the
    * editor, like `class`, are dropped once the content is changed in the rich text mode.
+   * @property {TextEditorSyntax} [syntax] Syntax of a template language, like Liquid, to keep
+   * intact in the `markdown` format, as `mdx` does for MDX: its tags, expressions and statements
+   * are locked, exported as they were, and any text that looks like them is escaped.
    * @property {boolean} [pending] Whether the user has changed the rich text content, and the
    * editor has yet to update {@link value}, which it does a moment later. Bind it to wait for the
    * change before reading the value, for example to save it. Read-only.
@@ -85,6 +89,7 @@
     value = $bindable(''),
     pending = $bindable(false),
     format = 'markdown',
+    syntax = undefined,
     flex = false,
     dir = undefined,
     modes = ['rich-text', 'plain-text'],
@@ -138,6 +143,7 @@
     useEmojiAutocomplete,
     getLinkSuggestions,
     format,
+    syntax,
   };
 
   setContext('editorStore', editorStore);

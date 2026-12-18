@@ -2,7 +2,7 @@
  * The editor configuration: its defaults, and the features derived from it.
  */
 
-import { mdxSyntax } from './conversion/markdown/mdx/syntax.js';
+import { mdxSyntax } from './conversion/transformers/mdx-syntax.js';
 import { limitToSingleLine } from './editing/single-line.js';
 
 /**
@@ -79,6 +79,21 @@ export const normalizeConfig = ({
   );
 
 /**
+ * Get the syntax the editor keeps intact, which is MDX with the `mdx` format and the one given with
+ * the `markdown` format.
+ * @param {TextEditorValueFormat} format Value format.
+ * @param {TextEditorSyntax | undefined} syntax Syntax from the configuration.
+ * @returns {TextEditorSyntax | undefined} Syntax.
+ */
+const getSyntax = (format, syntax) => {
+  if (format === 'mdx') {
+    return mdxSyntax;
+  }
+
+  return format === 'markdown' ? syntax : undefined;
+};
+
+/**
  * Derive the features from the editor configuration.
  * @param {NormalizedEditorConfig} config Editor configuration normalized with
  * {@link normalizeConfig}, like the one the editor store holds.
@@ -92,6 +107,7 @@ export const getEditorSetup = (config) => {
     isCodeEditor,
     defaultLanguage,
     format,
+    syntax,
     multiline,
   } = config;
 
@@ -102,7 +118,7 @@ export const getEditorSetup = (config) => {
     isCodeEditor,
     defaultLanguage,
     format,
-    syntax: format === 'mdx' ? mdxSyntax : undefined,
+    syntax: getSyntax(format, syntax),
     multiline,
     hasCodeBlock: enabledButtons.includes('code-block') || isCodeEditor,
     hasTable: enabledButtons.includes('table') && !isCodeEditor,
