@@ -5,7 +5,6 @@
 import { SYNTAX_FILL_PLACEHOLDER } from '../../placeholder-chars.js';
 import { getLineIndents } from '../line-indents.js';
 import { LIST_MARKER, MARKER_END, PARAGRAPH_INTERRUPTER } from '../syntax.js';
-import { mdxSyntax } from '../../../syntaxes/mdx/syntax.js';
 import { findSyntaxTokens } from './tokens.js';
 
 /**
@@ -173,10 +172,10 @@ const formatTag = (name, kind) => (kind === 'close' ? `</${name}>` : `<${name}>`
  * Find the first problem with the syntax in the given value. Each tag has to be closed in the
  * right order, unlike in HTML, where some tags like `<br>` don’t have to be.
  * @param {string} value Markdown with the syntax.
- * @param {TextEditorSyntax} [syntax] Syntax. Default: MDX.
+ * @param {TextEditorSyntax} syntax Syntax.
  * @returns {TextEditorSyntaxIssue | undefined} Problem, if any.
  */
-export const findSyntaxIssue = (value, syntax = mdxSyntax) => {
+export const findSyntaxIssue = (value, syntax) => {
   const { tokens, errorIndex } = findSyntaxTokens(value, syntax);
   const { formatTag: format = formatTag, allowSplitTags = false } = syntax;
   /** @type {TextEditorSyntaxToken[]} */

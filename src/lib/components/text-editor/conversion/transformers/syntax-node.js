@@ -7,7 +7,6 @@ import { $getEditor as getEditor, $setState as setState, TextNode } from 'lexica
 
 import { decodeSyntax, encodeSyntax, MASKED_SYNTAX_REGEX } from '../markdown/custom-syntax/mask.js';
 import { isCodeBlockSource } from '../markdown/custom-syntax/source.js';
-import { mdxSyntax } from '../../syntaxes/mdx/syntax.js';
 import { findSyntaxTokens } from '../markdown/custom-syntax/tokens.js';
 import { CODE_TAB_PLACEHOLDER } from '../placeholder-chars.js';
 import { rawSyntaxState } from './raw-syntax.js';
@@ -19,7 +18,7 @@ import { rawSyntaxState } from './raw-syntax.js';
  */
 
 /**
- * Syntax of each editor, which is MDX unless the editor has been given another one; see
+ * Syntax of each editor that has one, from its `format` or its `syntax` option; see
  * {@link $getEditorSyntax}.
  * @type {WeakMap<LexicalEditor, TextEditorSyntax>}
  */
@@ -33,11 +32,10 @@ export const editorSyntaxes = new WeakMap();
 const tagKindCache = new WeakMap();
 /**
  * Get the syntax of the editor that’s being read or updated. Call this within a read or an update
- * of the editor. Any other editor, or none, has MDX, which is what `$createSyntaxNode()` has always
- * used.
- * @returns {TextEditorSyntax} Syntax.
+ * of the editor.
+ * @returns {TextEditorSyntax | undefined} Syntax, or `undefined` for an editor that has none.
  */
-const $getEditorSyntax = () => editorSyntaxes.get(getEditor()) ?? mdxSyntax;
+const $getEditorSyntax = () => editorSyntaxes.get(getEditor());
 /**
  * Whether a Markdown shortcut is running; see {@link runShortcut}.
  */
@@ -137,6 +135,10 @@ export class SyntaxNode extends TextNode {
     const text = this.getTextContent();
     const syntax = $getEditorSyntax();
 
+    if (!syntax) {
+      return false;
+    }
+
     return syntax.isStatement
       ? syntax.isStatement(text)
       : findSyntaxTokens(text, syntax).tokens[0]?.type === 'statement';
@@ -160,7 +162,8 @@ export class SyntaxNode extends TextNode {
 
     if (!tagKindCache.has(node)) {
       const text = node.getTextContent();
-      const { kind, end } = findSyntaxTokens(text, $getEditorSyntax()).tokens[0] ?? {};
+      const syntax = $getEditorSyntax();
+      const { kind, end } = (syntax ? findSyntaxTokens(text, syntax).tokens[0] : undefined) ?? {};
 
       // A whole element can be a piece of syntax as well; see `maskSyntax()`
       tagKindCache.set(node, kind !== 'self-closing' && end === text.length ? kind : undefined);

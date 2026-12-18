@@ -26,15 +26,16 @@ import {
   getTree,
   isValidMdx,
   pick,
-} from '#lib/test-utils/mdx.js';
-import { convertMarkdownToLexical } from './import.js';
-import { findMdxIssue } from '../syntaxes/mdx/deprecated.js';
-import { findSyntaxTokens } from './markdown/custom-syntax/tokens.js';
-import { exportMarkdown } from './update.js';
+} from '#lib/components/text-editor/syntaxes/mdx/test-utils.js';
+import { mdxSyntax } from '#lib/components/text-editor/syntaxes/mdx/index.js';
+import { convertMarkdownToLexical } from '#lib/components/text-editor/conversion/import.js';
+import { findMdxIssue } from '#lib/components/text-editor/syntaxes/mdx/deprecated.js';
+import { findSyntaxTokens } from '#lib/components/text-editor/conversion/markdown/custom-syntax/tokens.js';
+import { exportMarkdown } from '#lib/components/text-editor/conversion/update.js';
 
 /**
  * @import { ParagraphNode, RangeSelection, TextNode } from 'lexical';
- * @import { Random } from '#lib/test-utils/mdx.js';
+ * @import { Random } from '#lib/components/text-editor/syntaxes/mdx/test-utils.js';
  */
 
 /**
@@ -74,7 +75,7 @@ const expectNoFailures = (failures) => {
  * @returns {string[]} Source of each piece.
  */
 const getSyntax = (markdown) =>
-  findSyntaxTokens(markdown).tokens.map(({ start, end }) =>
+  findSyntaxTokens(markdown, mdxSyntax).tokens.map(({ start, end }) =>
     markdown.slice(start, end).replace(/[\s>]/g, ''),
   );
 

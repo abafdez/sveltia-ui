@@ -7,7 +7,6 @@ import { findCodeBlocks, getCodeBlocks, splitLines } from '../code-blocks.js';
 import { getLineIndents, LIST_ITEM_REGEX } from '../line-indents.js';
 import { SETEXT_UNDERLINE_REGEX, TABLE_ROW_REGEX } from '../block-structure.js';
 import { joinSourceLines } from './source.js';
-import { mdxSyntax } from '../../../syntaxes/mdx/syntax.js';
 import {
   findSyntaxTokens,
   findQuotedCodeBlocks,
@@ -346,12 +345,12 @@ const unmaskCodeBlocks = (markdown) => {
  * through the Markdown import untouched. So is the content of list items the editor can’t handle;
  * see {@link addContainerContent}.
  * @param {string} markdown Markdown.
- * @param {TextEditorSyntax} [syntax] Syntax. Default: MDX.
+ * @param {TextEditorSyntax} syntax Syntax.
  * @returns {string} Markdown without syntax.
  * @throws {Error} The Markdown has syntax that can’t be read, which could be broken if the
  * Markdown was imported anyway.
  */
-export const maskSyntax = (markdown, syntax = mdxSyntax) => {
+export const maskSyntax = (markdown, syntax) => {
   const { tokens, errorIndex } = findSyntaxTokens(markdown, syntax);
 
   if (errorIndex !== undefined) {

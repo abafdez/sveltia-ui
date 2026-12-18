@@ -23,15 +23,15 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { expectLinearTime } from '#lib/test-utils/complexity.js';
 import { createEditor, disposeEditors } from '#lib/test-utils/html-editor.js';
 import { createComponent } from '#lib/test-utils/editor-component.js';
-import { getCode, isValidMdx } from '#lib/test-utils/mdx.js';
-import { convertMarkdownToLexical } from './import.js';
-import { pasteMarkdown } from './paste.js';
-import { exportMarkdown } from './update.js';
+import { getCode, isValidMdx } from '#lib/components/text-editor/syntaxes/mdx/test-utils.js';
+import { convertMarkdownToLexical } from '#lib/components/text-editor/conversion/import.js';
+import { pasteMarkdown } from '#lib/components/text-editor/conversion/paste.js';
+import { exportMarkdown } from '#lib/components/text-editor/conversion/update.js';
 import {
   $createSyntaxNode as createSyntaxNode,
   $isSyntaxNode as isSyntaxNode,
   SyntaxNode,
-} from './transformers/syntax-node.js';
+} from '#lib/components/text-editor/conversion/transformers/syntax-node.js';
 
 /**
  * @import { TextEditorConfig } from '#lib/typedefs.js';

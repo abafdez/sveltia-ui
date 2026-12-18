@@ -11,7 +11,6 @@ import {
   matchAt,
   THEMATIC_BREAK,
 } from '../syntax.js';
-import { mdxSyntax } from '../../../syntaxes/mdx/syntax.js';
 
 /**
  * @import { TextEditorSyntax, TextEditorSyntaxToken } from '#lib/typedefs.js';
@@ -266,12 +265,12 @@ export const getLineStarts = (lines) => {
  * comments, which some frameworks, like Docusaurus, support although MDX itself doesn’t, and JSX
  * tags.
  * @param {string} markdown Markdown.
- * @param {TextEditorSyntax} [syntax] Syntax. Default: MDX.
+ * @param {TextEditorSyntax} syntax Syntax.
  * @returns {TextEditorSyntaxTokens} Tokens. The search stops at the first syntax that can’t be
  * read.
  * @see https://mdxjs.com/docs/what-is-mdx/
  */
-export const findSyntaxTokens = (markdown, syntax = mdxSyntax) => {
+export const findSyntaxTokens = (markdown, syntax) => {
   const lines = splitLines(markdown);
   const lineStarts = getLineStarts(lines);
 

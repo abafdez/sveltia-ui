@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { liquidSyntax } from '#lib/test-utils/liquid-syntax.js';
-import { findMdxIssue } from '../../../syntaxes/mdx/deprecated.js';
+import { mdxSyntax } from '#lib/components/text-editor/syntaxes/mdx/index.js';
+import { findMdxIssue } from '#lib/components/text-editor/syntaxes/mdx/deprecated.js';
 import { findSyntaxIssue } from './issues.js';
 
 describe('findMdxIssue()', () => {
@@ -49,8 +50,12 @@ describe('findMdxIssue()', () => {
 
 describe('findSyntaxIssue()', () => {
   it('finds the problem in the MDX syntax by default', () => {
-    expect(findSyntaxIssue('<A>')).toEqual({ type: 'unclosed_tag', line: 1, tag: '<A>' });
-    expect(findSyntaxIssue('<A>')).toEqual(findMdxIssue('<A>'));
+    expect(findSyntaxIssue('<A>', mdxSyntax)).toEqual({
+      type: 'unclosed_tag',
+      line: 1,
+      tag: '<A>',
+    });
+    expect(findSyntaxIssue('<A>', mdxSyntax)).toEqual(findMdxIssue('<A>'));
   });
 
   it.each([

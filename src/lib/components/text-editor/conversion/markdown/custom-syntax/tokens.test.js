@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { mdxSyntax } from '#lib/components/text-editor/syntaxes/mdx/index.js';
 import { findSyntaxTokens } from './tokens.js';
 
 /**
@@ -10,12 +11,15 @@ import { findSyntaxTokens } from './tokens.js';
  * @returns {string[]} Source of each token.
  */
 const getSources = (markdown) =>
-  findSyntaxTokens(markdown).tokens.map(({ start, end }) => markdown.slice(start, end));
+  findSyntaxTokens(markdown, mdxSyntax).tokens.map(({ start, end }) => markdown.slice(start, end));
 
 describe('findSyntaxTokens()', () => {
   it('describes each token', () => {
     expect(
-      findSyntaxTokens('import a from "a"\n\n<A.b c="d">{e}<f/></A.b><>{/* g */}</><!-- h -->'),
+      findSyntaxTokens(
+        'import a from "a"\n\n<A.b c="d">{e}<f/></A.b><>{/* g */}</><!-- h -->',
+        mdxSyntax,
+      ),
     ).toEqual({
       tokens: [
         { type: 'statement', start: 0, end: 17 },
@@ -60,7 +64,7 @@ describe('findSyntaxTokens()', () => {
     ['text starting like a statement', "import duties don't fall\n\nexport it"],
     ['a statement within a paragraph', 'a\nimport b from "b"'],
   ])('leaves out %s', (_label, markdown) => {
-    expect(findSyntaxTokens(markdown)).toEqual({ tokens: [] });
+    expect(findSyntaxTokens(markdown, mdxSyntax)).toEqual({ tokens: [] });
   });
 
   it('reads the statements at the start of a block', () => {
@@ -123,18 +127,21 @@ describe('findSyntaxTokens()', () => {
     ['an HTML comment that isn’t closed', '<!-- a', 0],
     ['a statement that isn’t closed', 'import { a', 0],
   ])('stops at %s', (_label, markdown, errorIndex) => {
-    expect(findSyntaxTokens(markdown)).toEqual({ tokens: [], errorIndex });
+    expect(findSyntaxTokens(markdown, mdxSyntax)).toEqual({ tokens: [], errorIndex });
   });
 
   it('stops at an expression nested too deeply to be read', () => {
-    expect(findSyntaxTokens(`a ${'{'.repeat(100000)}`)).toEqual({ tokens: [], errorIndex: 2 });
+    expect(findSyntaxTokens(`a ${'{'.repeat(100000)}`, mdxSyntax)).toEqual({
+      tokens: [],
+      errorIndex: 2,
+    });
   });
 
   it('reads a long document in linear time', () => {
     const start = performance.now();
 
-    findSyntaxTokens('a <b c={d}>e</b> `f` '.repeat(5000));
-    findSyntaxTokens('`'.repeat(5001));
+    findSyntaxTokens('a <b c={d}>e</b> `f` '.repeat(5000), mdxSyntax);
+    findSyntaxTokens('`'.repeat(5001), mdxSyntax);
 
     expect(performance.now() - start).toBeLessThan(2000);
   });

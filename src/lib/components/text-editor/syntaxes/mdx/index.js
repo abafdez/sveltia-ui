@@ -1,12 +1,15 @@
 /**
- * The MDX syntax, the one built into the text editor.
+ * The MDX syntax, the one built into the text editor: the tokens of MDX, and the escaping of text
+ * that looks like them.
  */
 
 import { matchAt } from '../../conversion/markdown/syntax.js';
+import { escapeMdxText, needsMdxEscape } from './escape.js';
 import { readTag, skipEsm, skipGroup } from './javascript.js';
 
 /**
- * @import { TextEditorSyntax, TextEditorSyntaxTokenReader } from '#lib/typedefs.js';
+ * @import { TextEditorSyntax, TextEditorSyntaxEscape } from '#lib/typedefs.js';
+ * @import { TextEditorSyntaxTokenReader } from '#lib/typedefs.js';
  */
 
 /**
@@ -71,9 +74,15 @@ const readToken = (text, start, { isBlockStart }) => {
  * @type {NonNullable<TextEditorSyntax['isStatement']>}
  */
 const isStatement = (source) => STATEMENT_REGEX.test(source);
+/**
+ * Escape the text of the given node for MDX.
+ * @type {TextEditorSyntaxEscape}
+ */
+const escape = (markdown, node) => escapeMdxText(node, markdown);
 
 /**
- * MDX: `import` and `export` statements, expressions, comments and JSX tags.
+ * MDX: `import` and `export` statements, expressions, comments and JSX tags. The editor uses it
+ * with the `mdx` format.
  * @type {TextEditorSyntax}
  * @see https://mdxjs.com/docs/what-is-mdx/
  */
@@ -83,4 +92,7 @@ export const mdxSyntax = {
   startCharacters: '<{',
   readToken,
   isStatement,
+  needsEscape: needsMdxEscape,
+  escape,
+  hasHtml: false,
 };

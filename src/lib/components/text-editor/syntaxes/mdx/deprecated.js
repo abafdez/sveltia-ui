@@ -5,7 +5,7 @@
 import { findSyntaxIssue } from '../../conversion/markdown/custom-syntax/issues.js';
 import { findSyntaxTokens } from '../../conversion/markdown/custom-syntax/tokens.js';
 import { $createSyntaxNode, $isSyntaxNode } from '../../conversion/transformers/syntax-node.js';
-import { mdxSyntax } from './syntax.js';
+import { mdxSyntax } from './index.js';
 
 /**
  * @import { TextEditorSyntaxIssue, TextEditorSyntaxTokens } from '#lib/typedefs.js';

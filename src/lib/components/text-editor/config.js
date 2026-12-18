@@ -2,7 +2,7 @@
  * The editor configuration: its defaults, and the features derived from it.
  */
 
-import { mdxSyntax } from './conversion/transformers/mdx-syntax.js';
+import { mdxSyntax } from './syntaxes/mdx/index.js';
 import { limitToSingleLine } from './editing/single-line.js';
 
 /**
